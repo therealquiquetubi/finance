@@ -15,6 +15,7 @@ import {
   findSelectableCategories,
   findTransaction
 } from './transactions.repository.js'
+import { applyTransactionProjectInput } from '../projects/projects.service.js'
 
 function formError(message, statusCode = 422) {
   return Object.assign(new Error(message), { statusCode })
@@ -113,7 +114,9 @@ export async function prepareJournal(database, { userId, input, timeZone, allowO
 export function createTransaction(pool, { userId, input, timeZone }) {
   return withTransaction(pool, async (client) => {
     const journal = await prepareJournal(client, { userId, input, timeZone })
-    return postJournal(client, journal)
+    const transactionId = await postJournal(client, journal)
+    if (journal.kind === 'expense') await applyTransactionProjectInput(client, { userId, transactionId, input })
+    return transactionId
   })
 }
 
@@ -152,10 +155,12 @@ export function correctTransaction(pool, { userId, transactionId, input, timeZon
       allowOpening: original.kind === 'opening_balance'
     })
     await postReversal(client, original, userId)
-    return postJournal(client, {
+    const replacementId = await postJournal(client, {
       ...replacement,
       replacementForTransactionId: original.id
     })
+    if (replacement.kind === 'expense') await applyTransactionProjectInput(client, { userId, transactionId: replacementId, input })
+    return replacementId
   })
 }
 

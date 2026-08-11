@@ -155,6 +155,8 @@ export function archiveGoal(pool, { userId, goalId, confirmed, timeZone }) {
   return withTransaction(pool, async (client) => {
     const goal = await findGoal(client, userId, goalId, { forUpdate: true }); if (!goal) return null
     if (BigInt(goal.allocated_minor) !== 0n) throw formError('Release or transfer all allocated money before archiving', 409)
+    const project = await client.query(`SELECT 1 FROM projects WHERE fund_id=$1 AND archived_at IS NULL LIMIT 1`, [goal.fund_id])
+    if (project.rows.length) throw formError('Archive the project using this goal fund first', 409)
     const today = todayInTimeZone(timeZone)
     const activePlans = await client.query(
       `SELECT 1 FROM scheduled_funding_shares share JOIN scheduled_funding_versions version ON version.id = share.version_id

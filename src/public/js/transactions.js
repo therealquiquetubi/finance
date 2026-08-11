@@ -9,6 +9,8 @@
     for (const panel of form.querySelectorAll('[data-kind-panel]')) {
       const visible = panel.dataset.kindPanel === 'transfer'
         ? selectedKind === 'transfer'
+        : panel.dataset.kindPanel === 'project'
+          ? selectedKind === 'expense'
         : panel.dataset.kindPanel === 'category'
           ? selectedKind === 'income' || selectedKind === 'expense'
           : selectedKind !== 'transfer'

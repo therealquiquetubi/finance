@@ -3,10 +3,11 @@
 A self-hosted personal finance application built as server-rendered HTML with
 Fastify, Nunjucks, HTMX, and PostgreSQL.
 
-Phase 3 includes the auditable balanced ledger plus independent monthly budgets,
+Phase 4 includes the auditable balanced ledger plus independent monthly budgets,
 one-time and recurring expected transactions, explicit occurrence reconciliation,
 cash-flow forecasts, savings and variance reporting, accessible financial graphs,
-financial goals, virtual funds, and expected-income earmarks. Imports remain future work.
+financial goals, virtual funds, expected-income earmarks, and phased projects with
+baseline/current/expected/actual cost and funding reconciliation. Imports remain future work.
 
 ## Quick start
 
@@ -27,4 +28,5 @@ password recovery, health checks, and security notes. The implementation
 references are the [Phase 0 plan](docs/phase-0-implementation-plan.md) and
 [Phase 1 plan](docs/phase-1-implementation-plan.md), plus the
 [Phase 2 plan](docs/phase-2-implementation-plan.md), and
-[Phase 3 plan](docs/phase-3-implementation-plan.md).
+[Phase 3 plan](docs/phase-3-implementation-plan.md), and
+[Phase 4 plan](docs/phase-4-implementation-plan.md).

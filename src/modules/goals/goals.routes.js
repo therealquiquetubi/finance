@@ -141,7 +141,10 @@ export async function goalsRoutes(app) {
     const result = await service(app.db, { userId: request.auth.user.id, fundId: id, input: request.body,
       timeZone: app.config.finance.timeZone })
     if (!result) throw notFound()
-    return reply.redirect(`/goals/${fund.goal_id}`, 303)
+    const requested = String(request.body.returnTo ?? '')
+    const returnTo = /^\/(?:goals|projects)\/\d+$/.test(requested)
+      ? requested : fund.project_id ? `/projects/${fund.project_id}` : `/goals/${fund.goal_id}`
+    return reply.redirect(returnTo, 303)
   }
   app.post('/funds/:id/contributions', { preHandler: [requireAuthentication, assertAuthenticatedCsrf] },
     movement(allocateToFund, fundId))
@@ -152,7 +155,9 @@ export async function goalsRoutes(app) {
   app.post('/funds/transfers', { preHandler: [requireAuthentication, assertAuthenticatedCsrf] }, async (request, reply) => {
     if (!await transferBetweenFunds(app.db, { userId: request.auth.user.id, input: request.body, timeZone: app.config.finance.timeZone })) throw notFound()
     const destination = await findFund(app.db, request.auth.user.id, readId(request.body.destinationFundId, 'Destination fund'))
-    return reply.redirect(`/goals/${destination.goal_id}`, 303)
+    const requested = String(request.body.returnTo ?? '')
+    return reply.redirect(/^\/(?:goals|projects)\/\d+$/.test(requested) ? requested
+      : destination.project_id ? `/projects/${destination.project_id}` : `/goals/${destination.goal_id}`, 303)
   })
 
   app.get('/funds', { preHandler: requireAuthentication }, async (request, reply) => {

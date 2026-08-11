@@ -18,6 +18,7 @@ import { transactionsRoutes } from './modules/transactions/transactions.routes.j
 import { budgetsRoutes } from './modules/budgets/budgets.routes.js'
 import { scheduledRoutes } from './modules/scheduled/scheduled.routes.js'
 import { goalsRoutes } from './modules/goals/goals.routes.js'
+import { projectsRoutes } from './modules/projects/projects.routes.js'
 
 const sourceDirectory = path.dirname(fileURLToPath(import.meta.url))
 const htmxDirectory = path.dirname(fileURLToPath(import.meta.resolve('htmx.org')))
@@ -96,6 +97,7 @@ export async function buildApp({ config, pool, logger } = {}) {
   await app.register(budgetsRoutes)
   await app.register(scheduledRoutes)
   await app.register(goalsRoutes)
+  await app.register(projectsRoutes)
 
   app.get('/', async (request, reply) => {
     const auth = await resolveAuthentication(request, reply)

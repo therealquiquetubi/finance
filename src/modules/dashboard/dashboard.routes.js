@@ -12,6 +12,8 @@ import { listScheduledSeries } from '../scheduled/scheduled.repository.js'
 import { generateSeriesOccurrences } from '../scheduled/scheduled.service.js'
 import { listGoals } from '../goals/goals.repository.js'
 import { goalProgress } from '../../lib/goal-calculations.js'
+import { taskProgress } from '../../lib/project-calculations.js'
+import { listProjects } from '../projects/projects.repository.js'
 
 export async function dashboardRoutes(app) {
   app.get('/dashboard', { preHandler: requireAuthentication }, async (request, reply) => {
@@ -19,12 +21,12 @@ export async function dashboardRoutes(app) {
     const month = currentMonthBounds(app.config.finance.timeZone)
     const currentMonth = monthForTimeZone(app.config.finance.timeZone)
     const today = todayInTimeZone(app.config.finance.timeZone)
-    const [summary, accounts, recent, budgetRows, series, goals] = await Promise.all([
+    const [summary, accounts, recent, budgetRows, series, goals, projects] = await Promise.all([
       dashboardSummary(app.db, userId, month),
       listAccounts(app.db, userId, { includeArchived: false }),
       listTransactions(app.db, userId, { pageSize: 8 }),
       budgetCategoryReport(app.db, userId, currentMonth),
-      listScheduledSeries(app.db, userId), listGoals(app.db, userId)
+      listScheduledSeries(app.db, userId), listGoals(app.db, userId), listProjects(app.db, userId)
     ])
     const occurrences = await generateSeriesOccurrences(app.db, { userId, seriesList: series,
       from: monthBounds(shiftMonth(currentMonth, -11)).from, through: monthBounds(shiftMonth(currentMonth, 1)).through })
@@ -57,6 +59,14 @@ export async function dashboardRoutes(app) {
         percent: `${(Number(progress.progressBasisPoints) / 100).toFixed(1)}%`, visualPercent: progress.visualPercent,
         needsAttention: goal.status === 'active' && BigInt(goal.planned_monthly_minor ?? 0) === 0n
       } }),
+      projects: projects.filter((project) => ['active','paused','planning'].includes(project.status)).slice(0, 4).map((project) => {
+        const progress = taskProgress([{ status: 'completed', weight: project.completed_weight },
+          { status: 'in_progress', weight: BigInt(project.task_weight) - BigInt(project.completed_weight) }])
+        const current = BigInt(project.current_estimate_minor); const fund = BigInt(project.fund_balance_minor)
+        return { ...project, current: formatMoney(current, { currency: true }), fund: formatMoney(fund, { currency: true }),
+          progress: progress.basisPoints === null ? 'N/A' : `${(Number(progress.basisPoints) / 100).toFixed(1)}%`,
+          visualPercent: progress.visualPercent, fundingAttention: current > fund }
+      }),
       ...authenticatedViewContext(request)
     })
   })

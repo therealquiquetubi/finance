@@ -26,8 +26,10 @@ export async function findGoal(database, userId, goalId, { forUpdate = false } =
 
 export async function findFund(database, userId, fundId, { forUpdate = false } = {}) {
   const result = await database.query(
-    `SELECT fund.*, goal.id AS goal_id, goal.status, goal.target_minor
+    `SELECT fund.*, goal.id AS goal_id, goal.status, goal.target_minor,
+       project.id AS project_id, project.status AS project_status
      FROM funds fund LEFT JOIN financial_goals goal ON goal.fund_id = fund.id
+     LEFT JOIN projects project ON project.fund_id = fund.id AND project.archived_at IS NULL
      WHERE fund.user_id = $1 AND fund.id = $2 ${forUpdate ? 'FOR UPDATE OF fund' : ''}`, [userId, fundId]
   )
   return result.rows[0] ?? null
@@ -124,10 +126,12 @@ export async function fundOverview(database, userId) {
      ORDER BY account.archived_at NULLS FIRST, lower(account.name)`, [userId]
   )
   const breakdown = await database.query(
-    `SELECT entry.account_id, entry.fund_id, fund.name, goal.id AS goal_id, sum(entry.amount_minor) AS amount_minor
+    `SELECT entry.account_id, entry.fund_id, fund.name, goal.id AS goal_id,
+       project.id AS project_id, sum(entry.amount_minor) AS amount_minor
      FROM fund_allocation_entries entry JOIN funds fund ON fund.id = entry.fund_id
      LEFT JOIN financial_goals goal ON goal.fund_id = fund.id
-     WHERE entry.user_id = $1 GROUP BY entry.account_id, entry.fund_id, fund.name, goal.id
+     LEFT JOIN projects project ON project.fund_id = fund.id AND project.archived_at IS NULL
+     WHERE entry.user_id = $1 GROUP BY entry.account_id, entry.fund_id, fund.name, goal.id, project.id
      HAVING sum(entry.amount_minor) <> 0 ORDER BY lower(fund.name)`, [userId]
   )
   const byAccount = new Map()

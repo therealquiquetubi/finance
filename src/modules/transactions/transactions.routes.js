@@ -1,4 +1,5 @@
 import { todayInTimeZone } from '../../lib/dates.js'
+import { formatMoney } from '../../lib/money.js'
 import { asArray, readId } from '../../lib/validation.js'
 import { listAccounts } from '../accounts/accounts.repository.js'
 import { assertAuthenticatedCsrf, authenticatedViewContext, requireAuthentication } from '../auth/auth.service.js'
@@ -6,6 +7,7 @@ import { listCategories } from '../categories/categories.repository.js'
 import { findTransaction, listTransactions } from './transactions.repository.js'
 import { presentTransaction, presentTransactionRow, transactionToFormValues } from './transaction-presenters.js'
 import { correctTransaction, createTransaction, reverseTransaction } from './transactions.service.js'
+import { listProjects, projectPlan, transactionProjectAllocations } from '../projects/projects.repository.js'
 
 const NEW_KINDS = [['expense', 'Expense'], ['income', 'Income'], ['transfer', 'Transfer']]
 
@@ -27,21 +29,30 @@ function optionalDate(value) {
 }
 
 async function formOptions(app, userId) {
-  const [accounts, categories] = await Promise.all([
+  const [accounts, categories, projects] = await Promise.all([
     listAccounts(app.db, userId, { includeArchived: false }),
-    listCategories(app.db, userId, { includeArchived: false })
+    listCategories(app.db, userId, { includeArchived: false }), listProjects(app.db, userId)
   ])
-  return { accounts, categories }
+  const projectOptions = []
+  for (const project of projects) {
+    const plan = await projectPlan(app.db, userId, project.id)
+    projectOptions.push({ ...project, items: plan.items.filter((item) => item.status !== 'canceled' && !item.archived_at) })
+  }
+  return { accounts, categories, projects: projectOptions }
 }
 
 async function renderForm(app, request, reply, data) {
   const options = await formOptions(app, request.auth.user.id)
   const categoryIds = asArray(data.values?.categoryId)
   const splitAmounts = asArray(data.values?.splitAmount)
+  const projectIds = asArray(data.values?.projectId)
   const values = {
     ...data.values,
     categoryIds: categoryIds.length ? categoryIds : [''],
-    splitAmounts: splitAmounts.length ? splitAmounts : ['']
+    splitAmounts: splitAmounts.length ? splitAmounts : [''],
+    projectIds: [...projectIds, '', '', '', ''].slice(0, Math.max(4, projectIds.length)),
+    projectCostItemIds: asArray(data.values?.projectCostItemId),
+    projectAmounts: asArray(data.values?.projectAmount)
   }
   return reply.code(data.statusCode ?? 200).viewAsync('pages/transactions/form.njk', {
     ...data, values, ...options, today: todayInTimeZone(app.config.finance.timeZone),
@@ -122,8 +133,11 @@ export async function transactionsRoutes(app) {
     const transaction = await findTransaction(app.db, request.auth.user.id, idFrom(request))
     if (!transaction) throw Object.assign(new Error('Transaction not found'), { statusCode: 404 })
     const view = presentTransaction(transaction)
+    const projectAllocations = await transactionProjectAllocations(app.db, request.auth.user.id, transaction.id)
     return reply.viewAsync('pages/transactions/detail.njk', {
-      title: view.description, transaction: view, ...authenticatedViewContext(request)
+      title: view.description, transaction: view,
+      projectAllocations: projectAllocations.map((row) => ({ ...row, amount: formatMoney(row.amount_minor, { currency: true }) })),
+      ...authenticatedViewContext(request)
     })
   })
 
@@ -134,11 +148,16 @@ export async function transactionsRoutes(app) {
       throw Object.assign(new Error('This transaction cannot be corrected'), { statusCode: 409 })
     }
     const label = presentTransaction(transaction).kindLabel
+    const projectAllocations = await transactionProjectAllocations(app.db, request.auth.user.id, transaction.id)
+    const values = transactionToFormValues(transaction)
+    values.projectId = projectAllocations.map((row) => String(row.project_id))
+    values.projectCostItemId = projectAllocations.map((row) => row.cost_item_id ? String(row.cost_item_id) : '')
+    values.projectAmount = projectAllocations.map((row) => formatMoney(row.amount_minor))
     return renderForm(app, request, reply, {
       title: `Correct ${transaction.description}`, heading: `Correct ${transaction.description}`,
       action: `/transactions/${transaction.id}/correct`, submitLabel: 'Post correction',
       cancelUrl: `/transactions/${transaction.id}`, transactionKinds: [[transaction.kind, label]],
-      lockKind: true, values: transactionToFormValues(transaction)
+      lockKind: true, values
     })
   })
 

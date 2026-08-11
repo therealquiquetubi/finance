@@ -9,6 +9,7 @@ import { listGoals } from '../goals/goals.repository.js'
 import { fundingPlanForDate } from '../scheduled-funding/scheduled-funding.repository.js'
 import { applyOccurrenceFunding, createFundingTemplate, excludeOccurrenceFunding, fundingReview,
   overrideOccurrenceFunding } from '../scheduled-funding/scheduled-funding.service.js'
+import { scheduledProjectAllocationsForOccurrence } from '../projects/projects.repository.js'
 import { findSeries, latestOccurrenceAction, listScheduledSeries, matchingCandidates } from './scheduled.repository.js'
 import { addScheduledVersion, createScheduledSeries, endScheduledSeries, generateSeriesOccurrences, matchOccurrence, occurrenceFor, postOccurrence, reopenOccurrence, skipOccurrence } from './scheduled.service.js'
 
@@ -155,17 +156,20 @@ export async function scheduledRoutes(app) {
     const seriesId = idFrom(request); const date = occurrenceDate(request)
     const occurrence = await occurrenceFor(app.db, { userId: request.auth.user.id, seriesId, date })
     if (!occurrence) throw Object.assign(new Error('Occurrence not found'), { statusCode: 404 })
-    const [latest, candidates, options, goals, fundingPlan] = await Promise.all([
+    const [latest, candidates, options, goals, fundingPlan, projectAllocations] = await Promise.all([
       latestOccurrenceAction(app.db, request.auth.user.id, seriesId, date),
       matchingCandidates(app.db, request.auth.user.id, { kind: occurrence.version.kind, date }),
       formOptions(app, request.auth.user.id), listGoals(app.db, request.auth.user.id),
-      occurrence.version.kind === 'income' ? fundingPlanForDate(app.db, request.auth.user.id, seriesId, date) : null
+      occurrence.version.kind === 'income' ? fundingPlanForDate(app.db, request.auth.user.id, seriesId, date) : null,
+      occurrence.version.kind === 'expense'
+        ? scheduledProjectAllocationsForOccurrence(app.db, request.auth.user.id, seriesId, date) : []
     ])
     return reply.viewAsync('pages/scheduled/review.njk', { title: `Review ${occurrence.series.name}`,
       occurrence, latest, candidates: candidates.map((row) => ({ ...row, amount: formatMoney(row.amount_minor, { currency: true }) })),
       occurrenceAmount: formatMoney(occurrence.version.amount_minor, { currency: true }),
       values: versionValues(occurrence.version, occurrence.series), today: todayInTimeZone(app.config.finance.timeZone),
       canPost: date <= todayInTimeZone(app.config.finance.timeZone), goals, fundingPlan,
+      projectAllocations: projectAllocations.map((row) => ({ ...row, amount: formatMoney(row.amount_minor, { currency: true }) })),
       ...options, ...authenticatedViewContext(request) })
   })
 

@@ -1,6 +1,6 @@
 # Architecture decisions
 
-These decisions apply through Phase 3. Changes require an intentional documentation
+These decisions apply through Phase 4. Changes require an intentional documentation
 update and, where relevant, a migration.
 
 ## Runtime and modules
@@ -86,6 +86,22 @@ update and, where relevant, a migration.
   overrides immutably. Applying a received occurrence uses the actual posted/matched
   amount and requires explicit review; corrections and reversals only raise reconciliation
   state and never rewrite fund allocation history.
+
+## Projects
+
+- Keep project plan, expected scheduled cost, actual ledger cost, and virtual funding as
+  separate facts joined by append-only allocation records.
+- A project has ordered phases, weighted tasks, and phase- or task-level cost items. Task
+  completion progress excludes canceled work and uses exact integer basis points.
+- Activating a project snapshots an immutable original estimate and timeline. Subsequent
+  edits form the current estimate; new scope after activation has a zero baseline.
+- One nonarchived project uses one fund, either shared with an active goal or dedicated.
+  Fund balances remain virtual annotations over real liquid account cash.
+- Link expected expense occurrences and effective actual expense roots by exact centavos.
+  Corrections and reversals remain valid ledger operations and raise reconciliation flags.
+- Draw project funds only through an explicit append-only release linked to the cash
+  expense or to a transfer paying the liability account used for a credit purchase.
+- Render phase and cumulative project charts with accessible HTML/CSS plus exact tables.
 
 ## Authentication
 

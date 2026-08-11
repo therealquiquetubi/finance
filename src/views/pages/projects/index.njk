@@ -1,0 +1,10 @@
+{% extends "layouts/app.njk" %}
+{% block content %}
+<section class="page-heading heading-row"><div><p class="eyebrow">Plan, fund, and review</p><h1>Projects</h1><p class="muted">Project costs reference real transactions without duplicating ledger data.</p></div><a class="button-link" href="/projects/new">Add project</a></section>
+<p><a href="/projects?archived=1">Include archived projects</a></p>
+{% if projects.length %}<div class="goal-grid">{% for project in projects %}<article class="card goal-card">
+  <div class="split-heading"><div><p class="eyebrow">{{ project.status }}</p><h2><a href="/projects/{{ project.id }}">{{ project.name }}</a></h2></div><span>{{ project.progressLabel }}</span></div>
+  <progress class="goal-progress" max="100" value="{{ project.visualPercent }}">{{ project.progressLabel }}</progress>
+  <p><strong>{{ project.currentEstimate }}</strong> current estimate</p><p class="muted">{{ project.original }} original · {{ project.fundBalance }} reserved</p>
+</article>{% endfor %}</div>{% else %}<section class="empty-state"><h2>No projects yet</h2><p>Create a project for a renovation, large purchase, or other multi-step financial plan.</p><a class="button-link" href="/projects/new">Create project</a></section>{% endif %}
+{% endblock %}

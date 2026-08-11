@@ -1,0 +1,16 @@
+{% extends "layouts/app.njk" %}
+{% block content %}<section class="page-heading"><p class="eyebrow">Projects</p><h1>{{ heading }}</h1></section>
+{% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+<form class="card form-card stack" method="post" action="{{ action }}"><input type="hidden" name="csrfToken" value="{{ csrfToken }}">
+  <label>Project name<input name="name" maxlength="100" required value="{{ values.name }}"></label>
+  <label>Description<textarea name="description" rows="3" maxlength="2000">{{ values.description }}</textarea></label>
+  <div class="form-grid"><label>Start date<input type="date" name="startDate" value="{{ values.startDate }}"></label>
+    <label>Target completion<input type="date" name="targetCompletionDate" value="{{ values.targetCompletionDate }}"></label>
+    <label>Funding target override <span class="muted">Optional</span><input name="fundingTargetOverride" inputmode="decimal" value="{{ values.fundingTargetOverride }}"></label></div>
+  <label>Project notes<textarea name="notes" rows="5" maxlength="10000">{{ values.notes }}</textarea></label>
+  {% if isNew %}<fieldset><legend>Virtual funding</legend><label class="checkbox"><input type="radio" name="fundMode" value="dedicated" {% if values.fundMode != 'existing' %}checked{% endif %}> Create a dedicated project fund</label>
+    <label>Dedicated fund name<input name="fundName" value="{{ values.fundName }}" placeholder="{{ values.name }} project"></label>
+    <label class="checkbox"><input type="radio" name="fundMode" value="existing" {% if values.fundMode == 'existing' %}checked{% endif %}> Reuse an available goal fund</label>
+    <label>Goal fund<select name="fundId"><option value="">Choose a goal fund</option>{% for goal in goalFunds %}<option value="{{ goal.fund_id }}" {% if values.fundId == goal.fund_id %}selected{% endif %}>{{ goal.name }}</option>{% endfor %}</select></label></fieldset>{% endif %}
+  <div class="form-actions"><a href="{{ cancelUrl }}">Cancel</a><button>{{ submitLabel }}</button></div>
+</form>{% endblock %}

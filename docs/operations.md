@@ -1,4 +1,4 @@
-# Operations through Phase 3
+# Operations through Phase 4
 
 ## Local development
 
@@ -16,7 +16,7 @@ Requirements: Node.js 24, npm, and either Docker Compose or Podman with podman-c
 Set `APP_TIMEZONE` to the IANA timezone used for financial dates. The application
 stores money as MXN centavos and does not support multi-currency accounts.
 
-Phase 3 does not add a scheduler. Visiting budget, dashboard, scheduled, and goal pages
+Phase 4 does not add a scheduler. Visiting budget, dashboard, scheduled, goal, and project pages
 generates bounded expected occurrences from stored rules; operators do not run a worker.
 Goal projections use at most 120 months and 1,000 earmarked occurrences per request.
 
@@ -35,6 +35,9 @@ the normal loop.
 - Phase 3 integration coverage additionally includes virtual allocation limits and moves,
   immutable funding templates, expected-income projection, actual-receipt application,
   correction/reversal reconciliation, ownership, CSRF, and authenticated goal workflows.
+- Phase 4 coverage adds immutable project baselines, phased estimates, scheduled and actual
+  cost allocation, transaction correction/reversal reconciliation, project fund draws,
+  credit-payment validation, ownership, CSRF, and authenticated project reports.
 
 ## Default Docker deployment
 
@@ -125,9 +128,11 @@ container outside Compose, set `POSTGRES_CONTAINER` and optionally
 At least one restore drill must succeed before using the application as the sole
 financial record. Record the last drill date in the NAS operating notes.
 
-After a Phase 3 restore, also verify `funds`, `financial_goals`, allocation events and
+After a Phase 4 restore, also verify `funds`, `financial_goals`, allocation events and
 entries, scheduled funding versions and occurrence overrides, and source transaction
-links alongside the Phase 2 tables.
+links alongside the Phase 2 tables. Also verify `projects`, project phases/tasks/cost
+items, project status history, scheduled and actual project allocation events, and project
+fund draws with their ledger and fund-event links.
 
 ## Security
 
