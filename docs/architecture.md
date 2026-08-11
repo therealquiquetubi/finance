@@ -1,6 +1,6 @@
 # Architecture decisions
 
-These decisions apply through Phase 4. Changes require an intentional documentation
+These decisions apply through Phase 5. Changes require an intentional documentation
 update and, where relevant, a migration.
 
 ## Runtime and modules
@@ -102,6 +102,24 @@ update and, where relevant, a migration.
 - Draw project funds only through an explicit append-only release linked to the cash
   expense or to a transfer paying the liability account used for a credit purchase.
 - Render phase and cumulative project charts with accessible HTML/CSS plus exact tables.
+
+## Mortgages
+
+- Keep mortgages as a statement-reconciled subledger, separate from ledger accounts.
+  Include active reconciled principal, accrued interest, and fees as explicit net-worth
+  liabilities; warn operators not to represent the same debt as a ledger account.
+- Treat effective statement periods as actual and immutable. Corrections append a
+  replacement for the same period. Enforce principal, interest, fee, payment, and
+  unapplied-balance equations in PostgreSQL.
+- Link mortgage contributions to expense or transfer transaction roots for audit only.
+  Follow effective corrections and expose reversals or link excess for reconciliation;
+  never post a mortgage projection or statement into the ledger automatically.
+- Store interest and baseline contribution rules as immutable effective-dated versions.
+  Payroll deductions can accumulate to monthly or bimonthly application dates; employer
+  contributions can be fixed or salary-based.
+- Calculate payoff forecasts on request for at most 600 months. Saved scenarios affect
+  projections only. Keep all money as `BigInt` centavos and render accessible CSS graphs
+  with exact tables.
 
 ## Authentication
 

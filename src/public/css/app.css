@@ -200,6 +200,9 @@ th { color: #61706b; font-size: .78rem; letter-spacing: .04em; text-transform: u
 .project-timeline { grid-template-columns: repeat(auto-fit,minmax(5rem,1fr)); align-items: end; }
 .project-timeline-group { min-height: 8rem; display: grid; grid-template-rows: auto 1fr 1fr 1fr; gap: .25rem; align-items: end; }
 .project-timeline-group i { width: 100%; height: max(2px,var(--bar-size)); align-self: end; }
+.mortgage-chart { padding: 1rem; overflow-x: auto; }
+.mortgage-chart-line { min-width: 34rem; height: 10rem; display: flex; gap: .25rem; align-items: end; border-bottom: 1px solid #aebdb7; }
+.mortgage-chart-line span { flex: 1; min-width: .35rem; height: max(2px,var(--balance)); background: #246c57; border-radius: .25rem .25rem 0 0; }
 
 @media (max-width: 800px) {
   .site-header { flex-wrap: wrap; }

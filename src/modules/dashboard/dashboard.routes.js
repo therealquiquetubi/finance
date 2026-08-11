@@ -14,6 +14,8 @@ import { listGoals } from '../goals/goals.repository.js'
 import { goalProgress } from '../../lib/goal-calculations.js'
 import { taskProgress } from '../../lib/project-calculations.js'
 import { listProjects } from '../projects/projects.repository.js'
+import { mortgageLiabilitySummary } from '../mortgages/mortgages.repository.js'
+import { mortgageProjection } from '../mortgages/mortgages.service.js'
 
 export async function dashboardRoutes(app) {
   app.get('/dashboard', { preHandler: requireAuthentication }, async (request, reply) => {
@@ -21,13 +23,20 @@ export async function dashboardRoutes(app) {
     const month = currentMonthBounds(app.config.finance.timeZone)
     const currentMonth = monthForTimeZone(app.config.finance.timeZone)
     const today = todayInTimeZone(app.config.finance.timeZone)
-    const [summary, accounts, recent, budgetRows, series, goals, projects] = await Promise.all([
+    const [summary, accounts, recent, budgetRows, series, goals, projects, mortgageSummary] = await Promise.all([
       dashboardSummary(app.db, userId, month),
       listAccounts(app.db, userId, { includeArchived: false }),
       listTransactions(app.db, userId, { pageSize: 8 }),
       budgetCategoryReport(app.db, userId, currentMonth),
-      listScheduledSeries(app.db, userId), listGoals(app.db, userId), listProjects(app.db, userId)
+      listScheduledSeries(app.db, userId), listGoals(app.db, userId), listProjects(app.db, userId),
+      mortgageLiabilitySummary(app.db, userId)
     ])
+    const mortgageForecast = mortgageSummary.primary
+      ? await mortgageProjection(app.db, { userId, mortgageId: mortgageSummary.primary.id })
+      : null
+    summary.mortgage_liabilities_minor = mortgageSummary.liabilityMinor
+    summary.liabilities_minor = BigInt(summary.liabilities_minor) + mortgageSummary.liabilityMinor
+    summary.net_worth_minor = BigInt(summary.net_worth_minor) - mortgageSummary.liabilityMinor
     const occurrences = await generateSeriesOccurrences(app.db, { userId, seriesList: series,
       from: monthBounds(shiftMonth(currentMonth, -11)).from, through: monthBounds(shiftMonth(currentMonth, 1)).through })
     const unresolved = occurrences.filter((item) => item.state === 'unresolved')
@@ -54,6 +63,16 @@ export async function dashboardRoutes(app) {
       budget: { planned: presentSavings(planned), expected: presentSavings(expected), actual: presentSavings(actual),
         expenseVariance: formatMoney(actual.expenseMinor - planned.expenseMinor, { currency: true }), month: currentMonth },
       occurrences: occurrenceRows,
+      mortgage: mortgageSummary.primary ? {
+        count: mortgageSummary.mortgages.length,
+        total: formatMoney(mortgageSummary.liabilityMinor, { currency: true }),
+        id: mortgageSummary.primary.id,
+        name: mortgageSummary.primary.name,
+        balance: formatMoney(BigInt(mortgageSummary.primary.current_principal_minor) +
+          BigInt(mortgageSummary.primary.current_interest_minor) + BigInt(mortgageSummary.primary.current_fees_minor), { currency: true }),
+        payoffDate: mortgageForecast?.result.payoffDate ?? 'No payoff within projection horizon',
+        warning: mortgageForecast?.result.warning ?? null
+      } : null,
       goals: goals.slice(0, 4).map((goal) => { const progress = goalProgress(goal.allocated_minor, goal.target_minor); return {
         ...goal, allocated: formatMoney(goal.allocated_minor, { currency: true }), target: formatMoney(goal.target_minor, { currency: true }),
         percent: `${(Number(progress.progressBasisPoints) / 100).toFixed(1)}%`, visualPercent: progress.visualPercent,
