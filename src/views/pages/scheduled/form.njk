@@ -1,0 +1,26 @@
+{% extends "layouts/app.njk" %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">Expected cash flow</p><h1>{{ heading }}</h1><p class="muted">Rules create plans only. Nothing enters the ledger until you review it.</p></section>
+{% include "partials/form-error.njk" %}
+<form class="card form-card stack" method="post" action="{{ action }}" data-transaction-form>
+  <input type="hidden" name="csrfToken" value="{{ csrfToken }}">
+  {% if isNew %}<label>Schedule name<input name="name" required maxlength="100" value="{{ values.name or '' }}"></label>
+  <label>Start date<input type="date" name="startDate" required value="{{ values.startDate or today }}"></label>
+  {% else %}<label>Effective from<input type="date" name="effectiveFrom" min="{{ today }}" required value="{{ values.effectiveFrom or today }}"></label>{% endif %}
+  <div class="form-grid">
+    <label>Transaction type<select name="kind" required data-transaction-kind><option value="expense" {% if values.kind == 'expense' %}selected{% endif %}>Expense</option><option value="income" {% if values.kind == 'income' %}selected{% endif %}>Income</option><option value="transfer" {% if values.kind == 'transfer' %}selected{% endif %}>Transfer</option></select></label>
+    <label>Schedule<select name="cadence" required {% if lockCadence %}disabled{% endif %}>{% for value, label in cadences %}<option value="{{ value }}" {% if values.cadence == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    {% if lockCadence %}<input type="hidden" name="cadence" value="{{ values.cadence }}">{% endif %}
+  </div>
+  <div class="form-grid"><label>First monthly day <small>1–31, or 32 for last day</small><input type="number" name="dayOne" min="1" max="32" value="{{ values.dayOne or '' }}"></label><label>Second twice-monthly day <small>1–31, or 32 for last day</small><input type="number" name="dayTwo" min="1" max="32" value="{{ values.dayTwo or '' }}"></label></div>
+  <div class="form-grid"><label>Total amount<input name="totalAmount" inputmode="decimal" required value="{{ values.totalAmount or '' }}"></label><label>Description<input name="description" maxlength="200" required value="{{ values.description or '' }}"></label></div>
+  <label>Notes<textarea name="notes" maxlength="2000">{{ values.notes or '' }}</textarea></label>
+  <section data-kind-panel="account"><label>Account<select name="accountId"><option value="">Choose account</option>{% for account in accounts %}<option value="{{ account.id }}" {% if values.accountId == account.id %}selected{% endif %}>{{ account.name }} — {{ account.typeLabel }}</option>{% endfor %}</select></label></section>
+  <section data-kind-panel="category"><div class="split-heading"><h2>Category splits</h2><button class="button-secondary" type="button" data-add-split>Add split</button></div><div class="split-list" data-split-list>
+    {% for selectedId in values.categoryIds %}<div class="split-row" data-split-row><label>Category<select name="categoryId"><option value="">Choose category</option>{% for category in categories %}<option value="{{ category.id }}" data-kind="{{ category.kind }}" {% if selectedId == category.id %}selected{% endif %}>{{ category.name }} ({{ category.kind }})</option>{% endfor %}</select></label><label>Amount<input name="splitAmount" inputmode="decimal" value="{{ values.splitAmounts[loop.index0] or '' }}"></label><button class="icon-button" type="button" data-remove-split aria-label="Remove split">×</button></div>{% endfor %}
+  </div></section>
+  <section class="form-grid" data-kind-panel="transfer"><label>Source account<select name="sourceAccountId"><option value="">Choose source</option>{% for account in accounts %}<option value="{{ account.id }}" {% if values.sourceAccountId == account.id %}selected{% endif %}>{{ account.name }}</option>{% endfor %}</select></label><label>Destination account<select name="destinationAccountId"><option value="">Choose destination</option>{% for account in accounts %}<option value="{{ account.id }}" {% if values.destinationAccountId == account.id %}selected{% endif %}>{{ account.name }}</option>{% endfor %}</select></label></section>
+  <div class="form-actions"><button type="submit">{{ submitLabel }}</button><a class="button-link button-secondary" href="{{ cancelUrl }}">Cancel</a></div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="/assets/js/transactions.js" defer></script>{% endblock %}

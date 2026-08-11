@@ -1,0 +1,7 @@
+{% extends "layouts/app.njk" %}
+{% block content %}
+<section class="page-heading heading-row"><div><p class="eyebrow">Expected cash flow</p><h1>Scheduled transactions</h1><p class="muted">Review recurring and one-time expectations before they enter the ledger.</p></div><a class="button-link" href="/scheduled/new">Add schedule</a></section>
+{% if occurrences.length %}<div class="card report-table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Schedule</th><th>Type</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>
+{% for item in occurrences %}<tr class="{% if item.overdue %}overdue-row{% endif %}"><td>{{ item.date }}</td><th><a href="/scheduled/{{ item.seriesId }}">{{ item.name }}</a><small>{{ item.description }}</small></th><td>{{ item.kind }}</td><td>{{ item.amount }}</td><td>{% if item.overdue %}Overdue{% else %}{{ item.state }}{% endif %}</td><td><a href="/scheduled/{{ item.seriesId }}/occurrences/{{ item.date }}/review">Review</a></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty-state"><h2>No scheduled occurrences</h2><p>Add a one-time or recurring expectation to build a forecast.</p><a class="button-link" href="/scheduled/new">Add schedule</a></div>{% endif %}
+{% endblock %}

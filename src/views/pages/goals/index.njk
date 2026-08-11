@@ -1,0 +1,20 @@
+{% extends "layouts/app.njk" %}
+{% block content %}
+<section class="page-heading heading-row">
+  <div><p class="eyebrow">Purpose for your cash</p><h1>Goals</h1><p class="muted">Allocations organize money already in your accounts without creating ledger transactions.</p></div>
+  <a class="button-link" href="/goals/new">Add goal</a>
+</section>
+<p><a href="/funds">View cash and fund availability</a></p>
+{% if goals.length %}
+<div class="goal-grid">
+  {% for goal in goals %}<article class="card goal-card">
+    <div class="split-heading"><div><p class="eyebrow">{{ goal.priority }} priority</p><h2><a href="/goals/{{ goal.id }}">{{ goal.name }}</a></h2></div><span class="tag">{{ goal.status }}</span></div>
+    <progress class="goal-progress" max="100" value="{{ goal.visualPercent }}">{{ goal.progressLabel }}</progress>
+    <div class="split-heading"><strong>{{ goal.allocated }}</strong><span class="muted">of {{ goal.target }}</span></div>
+    <p class="muted">{{ goal.remaining }} remaining · {{ goal.targetDateLabel }}</p>
+  </article>{% endfor %}
+</div>
+{% else %}
+<section class="empty-state"><h2>No goals yet</h2><p>Create a goal, then allocate cash from checking, savings, or cash accounts.</p><a class="button-link" href="/goals/new">Create your first goal</a></section>
+{% endif %}
+{% endblock %}

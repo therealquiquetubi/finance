@@ -1,0 +1,26 @@
+{% extends "layouts/app.njk" %}
+{% block content %}
+<section class="page-heading heading-row">
+  <div><p class="eyebrow">{{ account.typeLabel }}</p><h1>{{ account.name }}</h1><p class="balance-large">{{ account.balance }}</p></div>
+  {% if not account.archived_at %}<a class="button-link button-secondary" href="/accounts/{{ account.id }}/edit">Edit</a>{% endif %}
+</section>
+{% if account.archived_at %}<div class="notice">This account is archived. Its complete history remains below.</div>{% endif %}
+{% if fundAccount %}<section class="card"><div class="section-heading"><h2>Virtual funds</h2><a href="/funds">Full overview</a></div>
+  <div class="summary-grid"><div class="metric"><span>Allocated</span><strong>{{ fundAccount.allocated }}</strong></div><div class="metric"><span>Available</span><strong>{{ fundAccount.available }}</strong></div></div>
+  {% if fundAccount.shortfall %}<div class="alert">Fund allocations exceed this account’s current ledger balance. Release, move, or rebalance allocations.</div>{% endif %}
+  {% if fundAccount.funds.length %}<ul>{% for fund in fundAccount.funds %}<li><a href="/goals/{{ fund.goal_id }}">{{ fund.name }}</a> — {{ fund.amount }}</li>{% endfor %}</ul>{% else %}<p class="muted">No goal allocations use this account.</p>{% endif %}
+</section>{% endif %}
+<section class="section-heading"><h2>Transaction history</h2><a href="/transactions?account={{ account.id }}">View all filters</a></section>
+{% set transactions = history.rows %}{% include "partials/transaction-list.njk" %}
+{% if not account.archived_at %}
+<section class="danger-zone card">
+  <h2>Archive account</h2>
+  <p>This account currently shows <strong>{{ account.balance }}</strong>. Archiving does not change or remove that balance.</p>
+  <form method="post" action="/accounts/{{ account.id }}/archive">
+    <input type="hidden" name="csrfToken" value="{{ csrfToken }}">
+    <label class="checkbox"><input type="checkbox" name="confirmArchive" value="yes" required> I understand this account will be unavailable for new transactions.</label>
+    <button class="button-danger" type="submit">Archive account</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

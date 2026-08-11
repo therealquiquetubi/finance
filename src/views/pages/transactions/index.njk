@@ -1,0 +1,14 @@
+{% extends "layouts/app.njk" %}
+{% block content %}
+<section class="page-heading heading-row"><div><p class="eyebrow">Ledger</p><h1>Transactions</h1></div><a class="button-link" href="/transactions/new">Add transaction</a></section>
+<form class="card filters" method="get" action="/transactions" hx-get="/transactions" hx-target="#transaction-results" hx-push-url="true" hx-trigger="change, submit">
+  <label>Account<select name="account"><option value="">All accounts</option>{% for account in accounts %}<option value="{{ account.id }}" {% if filters.account == account.id %}selected{% endif %}>{{ account.name }}</option>{% endfor %}</select></label>
+  <label>Category<select name="category"><option value="">All categories</option>{% for category in categories %}<option value="{{ category.id }}" {% if filters.category == category.id %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select></label>
+  <label>Type<select name="kind"><option value="">All types</option>{% for value in ['income','expense','transfer','opening_balance'] %}<option value="{{ value }}" {% if filters.kind == value %}selected{% endif %}>{{ value | replace('_', ' ') | capitalize }}</option>{% endfor %}</select></label>
+  <label>From<input type="date" name="from" value="{{ filters.from }}"></label><label>Through<input type="date" name="through" value="{{ filters.through }}"></label>
+  <label class="filter-search">Search<input name="q" value="{{ filters.q }}" placeholder="Description or notes"></label>
+  <label class="checkbox"><input type="checkbox" name="audit" value="1" {% if filters.audit %}checked{% endif %}> Include audit history</label>
+  <button type="submit">Apply</button>
+</form>
+<div id="transaction-results">{% include "partials/transaction-results.njk" %}</div>
+{% endblock %}

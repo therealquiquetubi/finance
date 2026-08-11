@@ -1,0 +1,21 @@
+{% extends "layouts/app.njk" %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">Goals</p><h1>{{ heading }}</h1></section>
+{% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+<form class="card form-card stack" method="post" action="{{ action }}">
+  <input type="hidden" name="csrfToken" value="{{ csrfToken }}">
+  <label>Goal name<input name="name" maxlength="100" required value="{{ values.name }}"></label>
+  <label>Description<textarea name="description" rows="3" maxlength="2000">{{ values.description }}</textarea></label>
+  <div class="form-grid">
+    <label>Target amount (MXN)<input name="targetAmount" inputmode="decimal" required value="{{ values.targetAmount }}"></label>
+    <label>Target date <span class="muted">Optional</span><input type="date" name="targetDate" value="{{ values.targetDate }}"></label>
+    <label>Planned monthly contribution <span class="muted">Optional</span><input name="plannedMonthlyAmount" inputmode="decimal" value="{{ values.plannedMonthlyAmount }}"></label>
+    <label>Priority<select name="priority">
+      {% for item in ['low','normal','high'] %}<option value="{{ item }}" {% if values.priority == item %}selected{% endif %}>{{ item | capitalize }}</option>{% endfor %}
+    </select></label>
+    {% if isNew %}<label>Opening date<input type="date" name="openedOn" max="{{ today }}" value="{{ values.openedOn or today }}"></label>{% endif %}
+  </div>
+  <p class="help">The goal gets one virtual fund. Its balance is backed by your existing liquid accounts.</p>
+  <div class="form-actions"><a href="{{ cancelUrl }}">Cancel</a><button type="submit">{{ submitLabel }}</button></div>
+</form>
+{% endblock %}

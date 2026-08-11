@@ -1,0 +1,35 @@
+{% extends "layouts/app.njk" %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">Ledger</p><h1>{{ heading }}</h1></section>
+{% include "partials/form-error.njk" %}
+{% if not accounts.length %}<div class="notice">Create an <a href="/accounts/new">account</a> before recording a transaction.</div>{% endif %}
+{% if not categories.length %}<div class="notice">Income and expense transactions need a <a href="/categories/new">category</a>. Transfers do not.</div>{% endif %}
+<form class="card form-card stack" method="post" action="{{ action }}" data-transaction-form>
+  <input type="hidden" name="csrfToken" value="{{ csrfToken }}">
+  <label>Transaction type<select name="kind" required data-transaction-kind {% if lockKind %}disabled{% endif %}>
+    {% for value, label in transactionKinds %}<option value="{{ value }}" {% if values.kind == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select></label>{% if lockKind %}<input type="hidden" name="kind" value="{{ values.kind }}">{% endif %}
+  <div class="form-grid"><label>Date<input type="date" name="transactionDate" max="{{ today }}" required value="{{ values.transactionDate or today }}"></label><label>Total amount<input name="totalAmount" inputmode="decimal" required value="{{ values.totalAmount or '' }}"></label></div>
+  <label>Description<input name="description" maxlength="200" required value="{{ values.description or '' }}"></label>
+  <label>Notes<textarea name="notes" maxlength="2000" rows="3">{{ values.notes or '' }}</textarea></label>
+
+  <section data-kind-panel="account">
+    <label>Account<select name="accountId"><option value="">Choose account</option>{% for account in accounts %}<option value="{{ account.id }}" {% if values.accountId == account.id %}selected{% endif %}>{{ account.name }}</option>{% endfor %}</select></label>
+  </section>
+  <section data-kind-panel="category">
+    <div class="split-heading"><h2>Category splits</h2><button class="button-secondary" type="button" data-add-split>Add split</button></div>
+    <div class="split-list" data-split-list>
+    {% for selectedId in values.categoryIds %}<div class="split-row" data-split-row>
+      <label>Category<select name="categoryId"><option value="">Choose category</option>{% for category in categories %}<option value="{{ category.id }}" data-kind="{{ category.kind }}" {% if selectedId == category.id %}selected{% endif %}>{{ category.name }} ({{ category.kind }})</option>{% endfor %}</select></label>
+      <label>Amount<input name="splitAmount" inputmode="decimal" value="{{ values.splitAmounts[loop.index0] or '' }}"></label><button class="icon-button" type="button" data-remove-split aria-label="Remove split">×</button>
+    </div>{% endfor %}
+    </div>
+  </section>
+  <section class="form-grid" data-kind-panel="transfer">
+    <label>Source account<select name="sourceAccountId"><option value="">Choose source</option>{% for account in accounts %}<option value="{{ account.id }}" {% if values.sourceAccountId == account.id %}selected{% endif %}>{{ account.name }}</option>{% endfor %}</select></label>
+    <label>Destination account<select name="destinationAccountId"><option value="">Choose destination</option>{% for account in accounts %}<option value="{{ account.id }}" {% if values.destinationAccountId == account.id %}selected{% endif %}>{{ account.name }}</option>{% endfor %}</select></label>
+  </section>
+  <div class="form-actions"><button type="submit" {% if not accounts.length %}disabled{% endif %}>{{ submitLabel }}</button><a class="button-link button-secondary" href="{{ cancelUrl }}">Cancel</a></div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="/assets/js/transactions.js" defer></script>{% endblock %}

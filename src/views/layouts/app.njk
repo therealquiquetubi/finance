@@ -1,0 +1,26 @@
+{% extends "layouts/base.njk" %}
+
+{% block body %}
+<header class="site-header">
+  <a class="brand" href="/dashboard">Finance Cockpit</a>
+  <nav class="site-nav" aria-label="Main navigation">
+    <a href="/dashboard">Dashboard</a>
+    <a href="/accounts">Accounts</a>
+    <a href="/transactions">Transactions</a>
+    <a href="/categories">Categories</a>
+    <a href="/budgets">Budget</a>
+    <a href="/scheduled">Scheduled</a>
+    <a href="/goals">Goals</a>
+  </nav>
+  <div class="header-actions">
+    <span class="user-email">{{ user.email }}</span>
+    <form method="post" action="/logout">
+      <input type="hidden" name="csrfToken" value="{{ csrfToken }}">
+      <button class="button-secondary" type="submit">Log out</button>
+    </form>
+  </div>
+</header>
+<main class="page-shell">
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}

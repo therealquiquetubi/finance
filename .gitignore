@@ -2,11 +2,14 @@
 
 # dependencies
 /node_modules
+/.runtime
 /.pnp
 .pnp.js
 
 # testing
 /coverage
+/backups
+*.dump
 
 # next.js
 /.next/
@@ -27,6 +30,7 @@ yarn-error.log*
 # local env files
 .env*.local
 .env
+.env.test
 
 # vercel
 .vercel

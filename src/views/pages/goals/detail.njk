@@ -1,0 +1,63 @@
+{% extends "layouts/app.njk" %}
+{% block content %}
+<section class="page-heading heading-row">
+  <div><p class="eyebrow">{{ goal.priority }} priority · {{ goal.status }}</p><h1>{{ goal.name }}</h1><p class="muted">{{ goal.description }}</p></div>
+  {% if not goal.archived_at %}<a class="button-link" href="/goals/{{ goal.id }}/edit">Edit goal</a>{% endif %}
+</section>
+<section class="card">
+  <div class="summary-grid">
+    <div class="metric metric-primary"><span>Allocated</span><strong>{{ goal.allocated }}</strong></div>
+    <div class="metric"><span>Target</span><strong>{{ goal.target }}</strong></div>
+    <div class="metric"><span>Remaining</span><strong>{{ goal.remaining }}</strong></div>
+    <div class="metric"><span>Progress</span><strong>{{ goal.progressLabel }}</strong></div>
+    <div class="metric"><span>Target date</span><strong>{{ goal.targetDateLabel }}</strong></div>
+  </div>
+  <progress class="goal-progress" max="100" value="{{ goal.visualPercent }}">{{ goal.progressLabel }}</progress>
+  {% if goal.funded %}<p class="notice"><strong>Funded.</strong> Marking the goal completed remains your decision.</p>{% endif %}
+</section>
+
+<div class="section-heading"><h2>Projection</h2><form class="inline-form" method="get"><label>Behavior window<select name="window" onchange="this.form.submit()">
+  {% for value in [3,6,12] %}<option value="{{ value }}" {% if projection.window == value %}selected{% endif %}>{{ value }} months</option>{% endfor %}
+</select></label><noscript><button class="button-secondary">Update</button></noscript></form></div>
+<section class="card summary-grid">
+  <div class="metric"><span>Planned ETA</span><strong>{{ projection.plannedEta }}</strong></div>
+  <div class="metric"><span>Behavioral ETA</span><strong>{{ projection.behavioralEta }}</strong></div>
+  <div class="metric"><span>Observed monthly pace</span><strong>{{ projection.behavioralAmount }}</strong></div>
+  <div class="metric"><span>Needed for target date</span><strong>{{ projection.requiredMonthly }}</strong></div>
+</section>
+{% if projection.injections.length %}<section class="card"><h3>Expected cash injections included</h3><ul>{% for item in projection.injections %}<li>{{ item.date }} · {{ item.seriesName }} · {{ item.amount }}</li>{% endfor %}</ul></section>{% endif %}
+
+<div class="section-heading"><h2>Backing accounts</h2><a href="/funds">Full fund overview</a></div>
+<div class="card table-wrap"><table><thead><tr><th>Account</th><th class="number">Goal allocation</th><th class="number">Unallocated cash</th></tr></thead><tbody>
+  {% for account in accounts %}<tr><td><a href="/accounts/{{ account.id }}">{{ account.name }}</a>{% if account.archived_at %} <span class="tag">Archived</span>{% endif %}</td><td class="number">{{ account.fundAmount }}</td><td class="number">{{ account.available }}</td></tr>{% endfor %}
+</tbody></table></div>
+
+{% if not goal.archived_at %}
+<div class="operations-grid">
+  <form class="card stack" method="post" action="/funds/{{ goal.fund_id }}/contributions"><h2>Allocate cash</h2><input type="hidden" name="csrfToken" value="{{ csrfToken }}">
+    <label>Account<select name="accountId" required>{% for account in liquidAccounts %}<option value="{{ account.id }}">{{ account.name }}</option>{% endfor %}</select></label>
+    <label>Amount<input name="amount" inputmode="decimal" required></label><label>Effective date<input type="date" name="effectiveDate" max="{{ today }}" value="{{ today }}"></label>
+    <label>Note<textarea name="note" rows="2"></textarea></label><button>Allocate</button></form>
+  <form class="card stack" method="post" action="/funds/{{ goal.fund_id }}/releases"><h2>Release cash</h2><input type="hidden" name="csrfToken" value="{{ csrfToken }}">
+    <label>Backing account<select name="accountId" required>{% for account in accounts %}{% if account.fundAmountMinor != 0 %}<option value="{{ account.id }}">{{ account.name }} · {{ account.fundAmount }}</option>{% endif %}{% endfor %}</select></label>
+    <label>Amount<input name="amount" inputmode="decimal" required></label><label>Effective date<input type="date" name="effectiveDate" max="{{ today }}" value="{{ today }}"></label>
+    <label>Note<textarea name="note" rows="2"></textarea></label><button class="button-secondary">Release</button></form>
+  <form class="card stack" method="post" action="/funds/transfers"><h2>Move to another goal</h2><input type="hidden" name="csrfToken" value="{{ csrfToken }}"><input type="hidden" name="sourceFundId" value="{{ goal.fund_id }}">
+    <label>Backing account<select name="accountId" required>{% for account in accounts %}{% if account.fundAmountMinor != 0 %}<option value="{{ account.id }}">{{ account.name }}</option>{% endif %}{% endfor %}</select></label>
+    <label>Destination goal<select name="destinationFundId" required>{% for other in allGoals %}{% if other.id != goal.id %}<option value="{{ other.fund_id }}">{{ other.name }}</option>{% endif %}{% endfor %}</select></label>
+    <label>Amount<input name="amount" inputmode="decimal" required></label><label>Effective date<input type="date" name="effectiveDate" max="{{ today }}" value="{{ today }}"></label>
+    <label>Note<textarea name="note" rows="2"></textarea></label><button class="button-secondary">Move</button></form>
+  <form class="card stack" method="post" action="/funds/{{ goal.fund_id }}/rebalances"><h2>Change backing account</h2><input type="hidden" name="csrfToken" value="{{ csrfToken }}">
+    <label>From<select name="sourceAccountId" required>{% for account in accounts %}{% if account.fundAmountMinor != 0 %}<option value="{{ account.id }}">{{ account.name }}</option>{% endif %}{% endfor %}</select></label>
+    <label>To<select name="destinationAccountId" required>{% for account in liquidAccounts %}<option value="{{ account.id }}">{{ account.name }}</option>{% endfor %}</select></label>
+    <label>Amount<input name="amount" inputmode="decimal" required></label><label>Effective date<input type="date" name="effectiveDate" max="{{ today }}" value="{{ today }}"></label>
+    <label>Note<textarea name="note" rows="2"></textarea></label><button class="button-secondary">Rebalance</button></form>
+</div>
+<section class="card"><h2>Status</h2><form class="inline-form" method="post" action="/goals/{{ goal.id }}/status"><input type="hidden" name="csrfToken" value="{{ csrfToken }}"><select name="status">{% for status in ['active','paused','completed'] %}<option value="{{ status }}" {% if goal.status == status %}selected{% endif %}>{{ status | capitalize }}</option>{% endfor %}</select><button>Update status</button></form></section>
+{% endif %}
+
+<div class="section-heading"><h2>Allocation history</h2></div>
+{% if movements.length %}<div class="card table-wrap"><table><thead><tr><th>Date</th><th>Movement</th><th>Accounts</th><th class="number">Net for goal</th></tr></thead><tbody>{% for item in movements %}<tr><td>{{ item.date }}</td><td>{{ item.kind | replace('_',' ') | capitalize }}{% if item.note %}<small class="muted">{{ item.note }}</small>{% endif %}</td><td>{{ item.accounts }}</td><td class="number">{{ item.amount }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">No allocations yet.</p>{% endif %}
+
+{% if not goal.archived_at %}<section class="card danger-zone"><h2>Archive goal</h2><p>Allocation must be zero and all future expected-income funding must be removed.</p><form method="post" action="/goals/{{ goal.id }}/archive"><input type="hidden" name="csrfToken" value="{{ csrfToken }}"><label class="checkbox"><input type="checkbox" name="confirm" value="yes" required> I understand</label><button class="button-danger">Archive goal</button></form></section>{% endif %}
+{% endblock %}

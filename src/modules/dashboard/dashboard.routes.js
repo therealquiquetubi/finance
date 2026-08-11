@@ -1,0 +1,63 @@
+import { currentMonthBounds, monthBounds, monthForTimeZone, shiftMonth, todayInTimeZone } from '../../lib/dates.js'
+import { formatRate, savingsSummary } from '../../lib/financial-calculations.js'
+import { formatMoney } from '../../lib/money.js'
+import { listAccounts } from '../accounts/accounts.repository.js'
+import { ACCOUNT_TYPES } from '../accounts/accounts.service.js'
+import { authenticatedViewContext, requireAuthentication } from '../auth/auth.service.js'
+import { listTransactions } from '../transactions/transactions.repository.js'
+import { presentTransactionRow } from '../transactions/transaction-presenters.js'
+import { dashboardSummary } from './dashboard.repository.js'
+import { budgetCategoryReport } from '../budgets/budgets.repository.js'
+import { listScheduledSeries } from '../scheduled/scheduled.repository.js'
+import { generateSeriesOccurrences } from '../scheduled/scheduled.service.js'
+import { listGoals } from '../goals/goals.repository.js'
+import { goalProgress } from '../../lib/goal-calculations.js'
+
+export async function dashboardRoutes(app) {
+  app.get('/dashboard', { preHandler: requireAuthentication }, async (request, reply) => {
+    const userId = request.auth.user.id
+    const month = currentMonthBounds(app.config.finance.timeZone)
+    const currentMonth = monthForTimeZone(app.config.finance.timeZone)
+    const today = todayInTimeZone(app.config.finance.timeZone)
+    const [summary, accounts, recent, budgetRows, series, goals] = await Promise.all([
+      dashboardSummary(app.db, userId, month),
+      listAccounts(app.db, userId, { includeArchived: false }),
+      listTransactions(app.db, userId, { pageSize: 8 }),
+      budgetCategoryReport(app.db, userId, currentMonth),
+      listScheduledSeries(app.db, userId), listGoals(app.db, userId)
+    ])
+    const occurrences = await generateSeriesOccurrences(app.db, { userId, seriesList: series,
+      from: monthBounds(shiftMonth(currentMonth, -11)).from, through: monthBounds(shiftMonth(currentMonth, 1)).through })
+    const unresolved = occurrences.filter((item) => item.state === 'unresolved')
+    const plannedIncome = budgetRows.filter((row) => row.kind === 'income').reduce((sum, row) => sum + BigInt(row.planned_minor), 0n)
+    const plannedExpense = budgetRows.filter((row) => row.kind === 'expense').reduce((sum, row) => sum + BigInt(row.planned_minor), 0n)
+    const planned = savingsSummary(plannedIncome, plannedExpense)
+    const actual = savingsSummary(summary.income_minor, summary.expense_minor)
+    const remainingIncome = unresolved.filter((item) => item.date.slice(0, 7) === currentMonth && item.version.kind === 'income').reduce((sum, item) => sum + BigInt(item.version.amount_minor), 0n)
+    const remainingExpense = unresolved.filter((item) => item.date.slice(0, 7) === currentMonth && item.version.kind === 'expense').reduce((sum, item) => sum + BigInt(item.version.amount_minor), 0n)
+    const expected = savingsSummary(actual.incomeMinor + remainingIncome, actual.expenseMinor + remainingExpense)
+    const presentSavings = (value) => ({ savings: formatMoney(value.savingsMinor, { currency: true }), rate: formatRate(value.savingsRateBasisPoints) })
+    const occurrenceRows = unresolved.filter((item) => item.date < today || item.date <= monthBounds(shiftMonth(currentMonth, 1)).through)
+      .slice(0, 8).map((item) => ({ ...item, name: item.series.name,
+        amount: formatMoney(item.version.amount_minor, { currency: true }), overdue: item.date < today }))
+    return reply.viewAsync('pages/dashboard.njk', {
+      title: 'Dashboard',
+      summary: Object.fromEntries(Object.entries(summary).map(([key, value]) => [key, formatMoney(value, { currency: true })])),
+      accounts: accounts.map((account) => ({ ...account,
+        typeLabel: ACCOUNT_TYPES[account.type].label,
+        balance: formatMoney(account.balance_minor, { currency: true }) })),
+      transactions: recent.rows.map(presentTransactionRow),
+      monthLabel: new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+        .format(new Date(`${month.from}T00:00:00Z`)),
+      budget: { planned: presentSavings(planned), expected: presentSavings(expected), actual: presentSavings(actual),
+        expenseVariance: formatMoney(actual.expenseMinor - planned.expenseMinor, { currency: true }), month: currentMonth },
+      occurrences: occurrenceRows,
+      goals: goals.slice(0, 4).map((goal) => { const progress = goalProgress(goal.allocated_minor, goal.target_minor); return {
+        ...goal, allocated: formatMoney(goal.allocated_minor, { currency: true }), target: formatMoney(goal.target_minor, { currency: true }),
+        percent: `${(Number(progress.progressBasisPoints) / 100).toFixed(1)}%`, visualPercent: progress.visualPercent,
+        needsAttention: goal.status === 'active' && BigInt(goal.planned_monthly_minor ?? 0) === 0n
+      } }),
+      ...authenticatedViewContext(request)
+    })
+  })
+}

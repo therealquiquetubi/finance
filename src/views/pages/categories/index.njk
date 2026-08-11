@@ -1,0 +1,9 @@
+{% extends "layouts/app.njk" %}
+{% block content %}
+<section class="page-heading heading-row"><div><p class="eyebrow">Classification</p><h1>Categories</h1></div><a class="button-link" href="/categories/new">Add category</a></section>
+{% if categories.length %}
+<div class="card table-wrap"><table><thead><tr><th>Category</th><th>Kind</th><th>Usage</th><th>Status</th></tr></thead><tbody>
+{% for category in categories %}<tr class="{% if category.archived_at %}is-muted{% endif %}"><td>{{ category.name }}</td><td class="capitalize">{{ category.kind }}</td><td>{{ category.entry_count }} entries</td><td>{% if category.archived_at %}Archived{% else %}<a href="/categories/{{ category.id }}/edit">Edit</a>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<section class="empty-state"><h2>No categories yet</h2><p>Create an expense or income category before recording that kind of transaction.</p><a class="button-link" href="/categories/new">Create a category</a></section>{% endif %}
+{% endblock %}

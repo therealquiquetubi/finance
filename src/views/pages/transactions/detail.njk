@@ -1,0 +1,10 @@
+{% extends "layouts/app.njk" %}
+{% block content %}
+<section class="page-heading heading-row"><div><p class="eyebrow">{{ transaction.kindLabel }} · {{ transaction.date }}</p><h1>{{ transaction.description }}</h1><p class="balance-large">{{ transaction.amount }}</p></div>{% if transaction.canCorrect %}<a class="button-link button-secondary" href="/transactions/{{ transaction.id }}/edit">Correct</a>{% endif %}</section>
+{% if transaction.notes %}<section class="card"><h2>Notes</h2><p class="pre-wrap">{{ transaction.notes }}</p></section>{% endif %}
+{% if transaction.reversal_id %}<div class="notice">This transaction was reversed. <a href="/transactions/{{ transaction.reversal_id }}">View reversal</a>{% if transaction.replacement_id %} or <a href="/transactions/{{ transaction.replacement_id }}">corrected transaction</a>{% endif %}.</div>{% endif %}
+{% if transaction.reversal_of_transaction_id %}<div class="notice">This reverses <a href="/transactions/{{ transaction.reversal_of_transaction_id }}">transaction #{{ transaction.reversal_of_transaction_id }}</a>.</div>{% endif %}
+{% if transaction.replacement_for_transaction_id %}<div class="notice">This replaces <a href="/transactions/{{ transaction.replacement_for_transaction_id }}">transaction #{{ transaction.replacement_for_transaction_id }}</a>.</div>{% endif %}
+<section class="card"><h2>Journal entries</h2><div class="table-wrap"><table><thead><tr><th>Account or category</th><th>Class</th><th class="number">Ledger amount</th></tr></thead><tbody>{% for entry in transaction.entries %}<tr><td>{{ entry.label }}</td><td class="capitalize">{{ entry.account_class }}</td><td class="number">{{ entry.amount }}</td></tr>{% endfor %}</tbody></table></div></section>
+{% if transaction.canCorrect %}<section class="danger-zone card"><h2>Reverse transaction</h2><p>This preserves the original and posts an exact opposite journal on the same financial date.</p><form method="post" action="/transactions/{{ transaction.id }}/reverse"><input type="hidden" name="csrfToken" value="{{ csrfToken }}"><button class="button-danger" type="submit">Reverse transaction</button></form></section>{% endif %}
+{% endblock %}

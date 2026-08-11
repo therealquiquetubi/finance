@@ -1,0 +1,23 @@
+{% extends "layouts/app.njk" %}
+{% block content %}
+<section class="page-heading heading-row">
+  <div><p class="eyebrow">Money locations</p><h1>Accounts</h1></div>
+  <a class="button-link" href="/accounts/new">Add account</a>
+</section>
+{% if accounts.length %}
+<div class="card table-wrap">
+  <table>
+    <thead><tr><th>Account</th><th>Type</th><th class="number">Balance</th><th>Status</th></tr></thead>
+    <tbody>{% for account in accounts %}
+      <tr class="{% if account.archived_at %}is-muted{% endif %}">
+        <td><a href="/accounts/{{ account.id }}">{{ account.name }}</a></td>
+        <td>{{ account.typeLabel }}</td><td class="number">{{ account.balance }}</td>
+        <td>{% if account.archived_at %}Archived{% else %}Active{% endif %}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+</div>
+{% else %}
+<section class="empty-state"><h2>No accounts yet</h2><p>Add the places where you hold money or owe balances.</p><a class="button-link" href="/accounts/new">Add your first account</a></section>
+{% endif %}
+{% endblock %}

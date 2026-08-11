@@ -1,0 +1,13 @@
+{% extends "layouts/app.njk" %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">Categories</p><h1>{{ heading }}</h1></section>
+{% include "partials/form-error.njk" %}
+<form class="card form-card stack" method="post" action="{{ action }}">
+  <input type="hidden" name="csrfToken" value="{{ csrfToken }}">
+  <label>Category name<input name="name" maxlength="100" required value="{{ values.name or '' }}"></label>
+  <label>Kind<select name="kind" required><option value="expense" {% if values.kind == 'expense' %}selected{% endif %}>Expense</option><option value="income" {% if values.kind == 'income' %}selected{% endif %}>Income</option></select></label>
+  {% if category and category.entry_count != '0' %}<p class="help">This category has history, so its kind can no longer be changed.</p>{% endif %}
+  <div class="form-actions"><button type="submit">{{ submitLabel }}</button><a class="button-link button-secondary" href="/categories">Cancel</a></div>
+</form>
+{% if category and not category.archived_at %}<section class="danger-zone card"><h2>Archive category</h2><p>Historical transactions keep this category, but it will no longer appear in new forms.</p><form method="post" action="/categories/{{ category.id }}/archive"><input type="hidden" name="csrfToken" value="{{ csrfToken }}"><button class="button-danger" type="submit">Archive category</button></form></section>{% endif %}
+{% endblock %}

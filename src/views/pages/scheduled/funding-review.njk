@@ -1,0 +1,12 @@
+{% extends "layouts/app.njk" %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">Received expected income</p><h1>Allocate {{ review.occurrence.series.name }}</h1><p class="muted">Occurrence {{ review.occurrence.date }}. This step changes virtual funds only; it does not post another transaction.</p></section>
+{% if review.realized %}<div class="notice"><strong>Already allocated.</strong> Source transaction #{{ review.realized.source_transaction_id }} supplied {{ review.realized.source_amount_minor }} minor units. Corrections or reversals never rewrite this history automatically.</div>{% if review.reconciliationRequired %}<div class="alert"><strong>Reconciliation needed.</strong> The linked income was corrected or reversed after allocation. Review the fund history and release or add the appropriate difference manually.</div>{% endif %}
+{% elif not review.receipt %}<div class="alert">Post or match an effective income transaction before allocating this receipt.</div>
+{% else %}<section class="card"><h2>Actual receipt: {{ review.receiptAmount }}</h2><p class="muted">Suggested amounts use the plan percentages against the actual receipt. You may adjust them; their total cannot exceed the receipt or currently available account cash.</p>
+  <form class="stack" method="post" action="/scheduled/{{ review.occurrence.series.id }}/occurrences/{{ review.occurrence.date }}/funding-apply"><input type="hidden" name="csrfToken" value="{{ csrfToken }}">
+    {% if review.suggestions.length %}{% for item in review.suggestions %}<div class="split-row"><label>Goal<select name="fundId">{% for goal in goals %}<option value="{{ goal.fund_id }}" {% if goal.fund_id == item.fundId %}selected{% endif %}>{{ goal.name }}</option>{% endfor %}</select></label><label>Actual allocation<input name="amount" inputmode="decimal" value="{{ item.amount }}" required></label></div>{% endfor %}
+    {% else %}<div class="split-row"><label>Goal<select name="fundId">{% for goal in goals %}<option value="{{ goal.fund_id }}">{{ goal.name }}</option>{% endfor %}</select></label><label>Actual allocation<input name="amount" inputmode="decimal" required></label></div>{% endif %}
+    <button>Apply goal allocations</button></form></section>{% endif %}
+<p><a href="/scheduled/{{ review.occurrence.series.id }}">Back to schedule</a></p>
+{% endblock %}

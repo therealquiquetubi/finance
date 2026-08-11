@@ -1,0 +1,8 @@
+services:
+  postgres:
+    volumes:
+      - type: bind
+        source: ${POSTGRES_DATA_PATH:?Set POSTGRES_DATA_PATH to the TrueNAS dataset path}
+        target: /var/lib/postgresql
+        bind:
+          create_host_path: false

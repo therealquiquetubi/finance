@@ -1,0 +1,5 @@
+{% if transactions.length %}
+<div class="card table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Type</th><th class="number">Amount</th></tr></thead><tbody>
+{% for transaction in transactions %}<tr><td>{{ transaction.date }}</td><td><a href="/transactions/{{ transaction.id }}">{{ transaction.description }}</a>{% if transaction.reversal_of_transaction_id %}<span class="badge">Reversal</span>{% endif %}</td><td class="capitalize">{{ transaction.kindLabel }}</td><td class="number">{{ transaction.amount }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<section class="empty-state compact"><h2>No transactions found</h2><p>There are no money movements matching this view.</p></section>{% endif %}

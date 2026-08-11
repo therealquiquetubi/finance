@@ -1,0 +1,24 @@
+{% extends "layouts/app.njk" %}
+{% block content %}
+<section class="page-heading heading-row"><div><p class="eyebrow">Overview</p><h1>Dashboard</h1><p class="muted">Actual posted money movements, calculated directly from your ledger.</p></div><a class="button-link" href="/transactions/new">Add transaction</a></section>
+<section class="summary-grid" aria-label="Financial summary">
+  <article class="metric"><span>Assets</span><strong>{{ summary.assets_minor }}</strong></article>
+  <article class="metric"><span>Liabilities</span><strong>{{ summary.liabilities_minor }}</strong></article>
+  <article class="metric metric-primary"><span>Net worth</span><strong>{{ summary.net_worth_minor }}</strong></article>
+  <article class="metric"><span>{{ monthLabel }} income</span><strong>{{ summary.income_minor }}</strong></article>
+  <article class="metric"><span>{{ monthLabel }} expenses</span><strong>{{ summary.expense_minor }}</strong></article>
+</section>
+<section><div class="section-heading"><h2>Budget and savings</h2><a href="/budgets/{{ budget.month }}">Complete monthly report</a></div><div class="summary-grid">
+  <article class="metric"><span>Planned savings</span><strong>{{ budget.planned.savings }}</strong><small>{{ budget.planned.rate }}</small></article>
+  <article class="metric"><span>Expected savings</span><strong>{{ budget.expected.savings }}</strong><small>{{ budget.expected.rate }}</small></article>
+  <article class="metric"><span>Actual savings</span><strong>{{ budget.actual.savings }}</strong><small>{{ budget.actual.rate }}</small></article>
+  <article class="metric"><span>Expense variance</span><strong>{{ budget.expenseVariance }}</strong></article>
+</div></section>
+<section><div class="section-heading"><h2>Upcoming and overdue</h2><a href="/scheduled">View all scheduled</a></div>{% if occurrences.length %}<div class="card report-table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Expected transaction</th><th>Amount</th><th>Status</th></tr></thead><tbody>{% for item in occurrences %}<tr class="{% if item.overdue %}overdue-row{% endif %}"><td>{{ item.date }}</td><th><a href="/scheduled/{{ item.seriesId }}/occurrences/{{ item.date }}/review">{{ item.name }}</a></th><td>{{ item.amount }}</td><td>{% if item.overdue %}Overdue{% else %}Upcoming{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">No unresolved scheduled transactions.</p>{% endif %}</section>
+<section><div class="section-heading"><h2>Goals</h2><a href="/goals">View all goals</a></div>{% if goals.length %}<div class="goal-grid">{% for goal in goals %}<article class="card goal-card"><div class="split-heading"><h3><a href="/goals/{{ goal.id }}">{{ goal.name }}</a></h3><span>{{ goal.percent }}</span></div><progress class="goal-progress" max="100" value="{{ goal.visualPercent }}">{{ goal.percent }}</progress><p>{{ goal.allocated }} of {{ goal.target }}</p>{% if goal.needsAttention %}<span class="tag">No monthly plan</span>{% endif %}</article>{% endfor %}</div>{% else %}<div class="empty-state compact"><h2>No goals yet</h2><a class="button-link" href="/goals/new">Add goal</a></div>{% endif %}</section>
+<div class="dashboard-grid">
+  <section><div class="section-heading"><h2>Accounts</h2><a href="/accounts">View all</a></div>
+  {% if accounts.length %}<div class="card account-list">{% for account in accounts %}<a href="/accounts/{{ account.id }}"><span><strong>{{ account.name }}</strong><small>{{ account.typeLabel }}</small></span><strong>{{ account.balance }}</strong></a>{% endfor %}</div>{% else %}<div class="empty-state compact"><h2>No accounts yet</h2><a class="button-link" href="/accounts/new">Add account</a></div>{% endif %}</section>
+  <section><div class="section-heading"><h2>Recent transactions</h2><a href="/transactions">View all</a></div>{% include "partials/transaction-list.njk" %}</section>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "layouts/app.njk" %}
+{% block content %}
+<div id="budget-month-content">
+<section class="page-heading heading-row">
+  <div><p class="eyebrow">Monthly plan</p><h1>{{ monthLabel }}</h1><p class="muted">Plan, expected cash flow, and immutable ledger actuals remain separate.</p></div>
+  <nav class="month-nav" aria-label="Budget month"><a href="/budgets/{{ previousMonth }}" hx-get="/budgets/{{ previousMonth }}" hx-target="#budget-month-content" hx-select="#budget-month-content" hx-swap="outerHTML" hx-push-url="true">← Previous</a><a href="/budgets/{{ nextMonth }}" hx-get="/budgets/{{ nextMonth }}" hx-target="#budget-month-content" hx-select="#budget-month-content" hx-swap="outerHTML" hx-push-url="true">Next →</a></nav>
+</section>
+{% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+{% if noticeMessage %}<div class="alert alert-success" role="status">{{ noticeMessage }}</div>{% endif %}
+<section class="card report-table-wrap" aria-labelledby="summary-title">
+  <h2 id="summary-title">Monthly summary</h2>
+  <table class="data-table comparison-table"><thead><tr><th>Measure</th><th>Plan</th><th>Expected</th><th>Actual</th></tr></thead>
+  <tbody>
+    <tr><th>Income</th><td>{{ planned.income }}</td><td>{{ expected.income }}</td><td>{{ actual.income }}</td></tr>
+    <tr><th>Expenses</th><td>{{ planned.expenses }}</td><td>{{ expected.expenses }}</td><td>{{ actual.expenses }}</td></tr>
+    <tr><th>Savings</th><td>{{ planned.savings }}</td><td>{{ expected.savings }}</td><td>{{ actual.savings }}</td></tr>
+    <tr><th>Savings rate</th><td>{{ planned.rate }}</td><td>{{ expected.rate }}</td><td>{{ actual.rate }}</td></tr>
+  </tbody></table>
+</section>
+
+{% if not locked %}
+<section class="card budget-editor"><div class="section-heading"><h2>Edit plan</h2>
+  <form method="post" action="/budgets/{{ month }}/copy-previous"><input type="hidden" name="csrfToken" value="{{ csrfToken }}"><button class="button-secondary" type="submit">Copy previous month</button></form></div>
+  <form method="post" action="/budgets/{{ month }}">
+    <input type="hidden" name="csrfToken" value="{{ csrfToken }}">
+    <div class="budget-input-grid">
+    {% for category in categories %}{% if not category.archived_at %}
+      <label><span>{{ category.name }} <small>{{ category.kind }}</small></span>
+        <input type="hidden" name="categoryId" value="{{ category.id }}">
+        <input name="plannedAmount" inputmode="decimal" value="{{ values[category.id] or '' }}" placeholder="0.00">
+      </label>
+    {% endif %}{% endfor %}
+    </div>
+    <label>Notes<textarea name="notes" maxlength="2000">{{ submitted.notes if submitted else budget.notes }}</textarea></label>
+    <button type="submit">Save monthly plan</button>
+  </form>
+</section>
+{% else %}<div class="alert">This historical plan is read-only. Ledger corrections can still update its actual results.</div>{% endif %}
+
+<section aria-labelledby="category-title"><div class="section-heading"><h2 id="category-title">Budget versus actual</h2></div>
+  <div class="card report-table-wrap"><table class="data-table"><thead><tr><th>Category</th><th>Plan</th><th>Expected</th><th>Actual</th><th>Remaining</th><th>Variance</th></tr></thead><tbody>
+  {% for row in rows %}<tr><th>{{ row.name }}{% if row.unbudgeted and row.actual_minor != '0' %}<small class="tag">Unbudgeted</small>{% endif %}</th><td>{{ row.planned }}</td><td>{{ row.expected }}</td><td>{{ row.actual }}</td><td>{{ row.remaining }}</td><td>{{ row.variance }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="card accessible-chart" role="img" aria-label="Category planned versus actual amounts. Exact values are in the preceding table.">
+    {% for row in rows %}{% if row.planned_minor != '0' or row.actual_minor != '0' %}<div class="bar-row"><span>{{ row.name }}</span><div><progress class="bar planned-bar" max="100" value="{{ row.plannedWidth }}">{{ row.plannedWidth }}%</progress><progress class="bar actual-bar" max="100" value="{{ row.actualWidth }}">{{ row.actualWidth }}%</progress></div></div>{% endif %}{% endfor %}
+    <p class="chart-legend"><i class="legend planned-bar"></i> Plan <i class="legend actual-bar"></i> Actual</p>
+  </div>
+</section>
+
+<section aria-labelledby="trend-title"><h2 id="trend-title">Twelve-month income, spending, and savings rate</h2>
+  <div class="card report-table-wrap"><table class="data-table"><thead><tr><th>Month</th><th>Income</th><th>Spending</th><th>Savings rate</th></tr></thead><tbody>
+  {% for row in trend %}<tr><th>{{ row.label }}</th><td>{{ row.income }}</td><td>{{ row.expense }}</td><td>{{ row.savingsRate }}</td></tr>{% endfor %}</tbody></table></div>
+  <div class="card accessible-chart" role="img" aria-label="Twelve month income and spending bars. Exact values and savings rates are in the preceding table.">
+  {% for row in trend %}<div class="bar-row"><span>{{ row.month }}</span><div><progress class="bar income-bar" max="100" value="{{ row.incomeWidth }}">{{ row.incomeWidth }}%</progress><progress class="bar actual-bar" max="100" value="{{ row.expenseWidth }}">{{ row.expenseWidth }}%</progress></div></div>{% endfor %}</div>
+  <div class="card accessible-chart" role="img" aria-label="Twelve month savings-rate graph. Exact rates are in the preceding table.">
+  {% for row in trend %}<div class="bar-row"><span>{{ row.month }}</span><meter class="rate-meter" min="-100" max="100" low="0" high="20" optimum="50" value="{{ row.rateChartValue }}">{{ row.savingsRate }}</meter></div>{% endfor %}</div>
+</section>
+
+<section aria-labelledby="cash-title"><h2 id="cash-title">Month-end cash</h2>{% if cashForecastUnavailable %}<p class="muted">Cash projection is limited to 24 months.</p>{% endif %}<div class="card report-table-wrap"><table class="data-table"><thead><tr><th>Active cash account</th>{% if month > currentMonth %}<th>Projected opening</th>{% else %}<th>Actual</th>{% endif %}{% if month >= currentMonth %}<th>Projected close</th>{% endif %}</tr></thead><tbody>{% for account in cash %}<tr><th>{{ account.name }}</th>{% if month > currentMonth %}<td>{{ account.opening }}</td>{% else %}<td>{{ account.actual }}</td>{% endif %}{% if month >= currentMonth %}<td>{{ account.projected }}</td>{% endif %}</tr>{% endfor %}<tr><th>Combined cash</th>{% if month > currentMonth %}<td>{{ cashTotals.opening }}</td>{% else %}<td>{{ cashTotals.actual }}</td>{% endif %}{% if month >= currentMonth %}<td>{{ cashTotals.projected }}</td>{% endif %}</tr></tbody></table></div></section>
+</div>
+{% endblock %}

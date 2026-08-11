@@ -1,0 +1,14 @@
+.git
+.gitignore
+.runtime
+.env
+.env.*
+!.env.example
+coverage
+backups
+*.dump
+docs
+node_modules
+npm-debug.log*
+personal-finance-cockpit-plan.md
+tests

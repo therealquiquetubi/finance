@@ -1,0 +1,29 @@
+{% extends "layouts/base.njk" %}
+
+{% block body %}
+<main class="auth-shell">
+  <section class="auth-card" aria-labelledby="login-title">
+    <div class="brand-mark" aria-hidden="true">F</div>
+    <p class="eyebrow">Personal Finance Cockpit</p>
+    <h1 id="login-title">Welcome back</h1>
+    <p class="muted">Sign in to open your private financial workspace.</p>
+
+    {% if error %}
+      <div class="alert" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="/login" class="stack">
+      <input type="hidden" name="csrfToken" value="{{ csrfToken }}">
+      <label>
+        Email
+        <input name="email" type="email" value="{{ email }}" autocomplete="username" required autofocus>
+      </label>
+      <label>
+        Password
+        <input name="password" type="password" autocomplete="current-password" minlength="12" required>
+      </label>
+      <button type="submit">Sign in</button>
+    </form>
+  </section>
+</main>
+{% endblock %}

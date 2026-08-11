@@ -1,0 +1,20 @@
+{% extends "layouts/app.njk" %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">Accounts</p><h1>{{ heading }}</h1></section>
+{% include "partials/form-error.njk" %}
+<form class="card form-card stack" method="post" action="{{ action }}">
+  <input type="hidden" name="csrfToken" value="{{ csrfToken }}">
+  <label>Account name<input name="name" maxlength="100" required value="{{ values.name or '' }}"></label>
+  <label>Account type<select name="type" required>
+    {% for value, label in accountTypes %}<option value="{{ value }}" {% if values.type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select></label>
+  {% if isNew %}
+  <div class="form-grid">
+    <label>Opening balance<input name="openingBalance" inputmode="decimal" value="{{ values.openingBalance or '0.00' }}" aria-describedby="opening-help"></label>
+    <label>Opening date<input name="openingDate" type="date" required max="{{ today }}" value="{{ values.openingDate or today }}"></label>
+  </div>
+  <p id="opening-help" class="help">For liabilities, enter the amount owed as positive. Negative balances are allowed for overdrafts or account credits.</p>
+  {% endif %}
+  <div class="form-actions"><button type="submit">{{ submitLabel }}</button><a class="button-link button-secondary" href="{{ cancelUrl }}">Cancel</a></div>
+</form>
+{% endblock %}
