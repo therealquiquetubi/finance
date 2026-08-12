@@ -37,9 +37,11 @@ export function saveScenario(pool,{userId,scenarioId=null,input}){const values={
     return id})}
 
 export function activateScenario(pool,{userId,scenarioId}){return withTransaction(pool,async(client)=>{if(!await findProjectionScenario(client,userId,scenarioId,{forUpdate:true}))return null
-  await client.query(`UPDATE projection_scenarios SET is_active=false,updated_at=now() WHERE user_id=$1`,[userId]);await client.query(`UPDATE projection_scenarios SET is_active=true,updated_at=now() WHERE user_id=$1 AND id=$2`,[userId,scenarioId]);return scenarioId})}
+  await client.query(`UPDATE projection_scenarios SET is_active=false,updated_at=now() WHERE user_id=$1`,[userId]);await client.query(`UPDATE projection_scenarios SET is_active=true,updated_at=now() WHERE user_id=$1 AND id=$2`,[userId,scenarioId]);
+  await client.query(`INSERT INTO projection_active_choices(user_id,scenario_id) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET scenario_id=EXCLUDED.scenario_id,decision_snapshot_id=NULL,updated_at=now()`,[userId,scenarioId]);return scenarioId})}
 export function archiveScenario(pool,{userId,scenarioId}){return withTransaction(pool,async(client)=>{if(!await findProjectionScenario(client,userId,scenarioId,{forUpdate:true}))return null
-  await client.query(`UPDATE projection_scenarios SET is_active=false,archived_at=now(),updated_at=now() WHERE user_id=$1 AND id=$2`,[userId,scenarioId]);return scenarioId})}
+  await client.query(`UPDATE projection_scenarios SET is_active=false,archived_at=now(),updated_at=now() WHERE user_id=$1 AND id=$2`,[userId,scenarioId]);
+  await client.query(`DELETE FROM projection_active_choices WHERE user_id=$1 AND scenario_id=$2`,[userId,scenarioId]);return scenarioId})}
 
 export function addScenarioAdjustment(pool,{userId,scenarioId,input}){return withTransaction(pool,async(client)=>{if(!await findProjectionScenario(client,userId,scenarioId,{forUpdate:true}))return null
   const kind=input.kind,mode=input.mode||null,from=date(input.effectiveFrom,'effective date'),through=input.effectiveThrough?.trim()?date(input.effectiveThrough,'end date'):null
@@ -165,15 +167,15 @@ async function buildOne(database,{userId,today,months,profile,accounts,budgetIte
     const amount=override?.mode==='replace'?BigInt(injection.amountMinor)*BigInt(override.amount_minor)/BigInt(occurrence?.version.amount_minor??override.amount_minor):BigInt(injection.amountMinor)
     const goal=goals.find((item)=>String(item.fund_id)===String(injection.fundId));events.push({date:injection.date,layer:'planned',kind:'fund_request',amountMinor:amount,
       accountId:occurrence?.version.account_id??profile?.default_goal_account_id,label:`${injection.seriesName} earmark for ${injection.fundName}`,
-      goalId:goal?.id,targetMinor:goal?.target_minor,priority:goal?.priority,fundOrder:0,source:'expected_funding'})}
+      goalId:goal?.id,targetMinor:goal?.target_minor,priority:goal?.priority,fundOrder:0,source:'expected_funding',sourceId:`${injection.seriesId}:${injection.date}`})}
   const mortgage=await mortgageEvents(database,{userId,mortgages,scenario,today,through});events.push(...mortgage.events);warnings.push(...mortgage.warnings)
   const result=runProjection({today,months,accounts,openingMortgageMinor:mortgage.opening,openingReservations:reservations,events});result.warnings=warnings
   result.goals=goals.map((goal)=>{const intended=result.planned.rows.find((row)=>(row.goalIntent.get(String(goal.id))??0n)>=BigInt(goal.target_minor));const feasible=result.planned.rows.find((row)=>(row.goalFeasible.get(String(goal.id))??0n)>=BigInt(goal.target_minor))
     return {id:goal.id,name:goal.name,intendedEta:intended?monthBounds(intended.month).through:null,feasibleEta:feasible?monthBounds(feasible.month).through:null}})
   return result}
 
-export async function portfolioProjection(database,{userId,timeZone,horizon=12,scenarioIds=[]}){const months=Number(horizon);if(!HORIZONS.has(months))throw formError('Choose a 12-month, 3-year, 5-year, or 10-year horizon')
-  if(scenarioIds.length>3)throw formError('Compare at most three scenarios');const today=todayInTimeZone(timeZone),through=monthBounds(shiftMonth(today.slice(0,7),months-1)).through
+export async function portfolioProjection(database,{userId,timeZone,horizon=12,scenarioIds=[],scenarioObjects=[]}){const months=Number(horizon);if(!HORIZONS.has(months))throw formError('Choose a 12-month, 3-year, 5-year, or 10-year horizon')
+  if(scenarioIds.length>3||scenarioObjects.length>5)throw formError('Compare at most five planning branches');const today=todayInTimeZone(timeZone),through=monthBounds(shiftMonth(today.slice(0,7),months-1)).through
   const [profile,rawAccounts,budgetItems,categories,actual,series,reservations,goals,projects,mortgages,scenarios,availableScenarios]=await Promise.all([
     projectionProfile(database,userId),projectionAccounts(database,userId,today),projectionBudgetItems(database,userId,through),projectionCategories(database,userId),
     projectionActualActivity(database,userId,monthBounds(today.slice(0,7)).from,today),listScheduledSeries(database,userId),projectionReservations(database,userId),
@@ -181,6 +183,6 @@ export async function portfolioProjection(database,{userId,timeZone,horizon=12,s
   const occurrences=(await generateSeriesOccurrences(database,{userId,seriesList:series,from:today,through,maxMonths:120,maxOccurrences:25000})).filter((item)=>item.state==='unresolved')
   const accounts=rawAccounts.map((row)=>({id:row.id,name:row.name,type:row.type,accountClass:row.account_class,balanceMinor:row.balance_minor,liquid:['checking','savings','cash'].includes(row.type)}))
   const common={userId,today,months,profile,accounts,budgetItems,categories,actual,series,occurrences,reservations:reservations.map((row)=>({accountId:row.account_id,amountMinor:row.amount_minor,goalId:row.goal_id})),goals,projects,mortgages}
-  const baseline=await buildOne(database,{...common,scenario:null});const comparisons=[];for(const scenario of scenarios)comparisons.push({scenario,result:await buildOne(database,{...common,scenario})})
+  const baseline=await buildOne(database,{...common,scenario:null});const comparisons=[];for(const scenario of [...scenarios,...scenarioObjects])comparisons.push({scenario,result:await buildOne(database,{...common,scenario})})
   return {today,months,through,profile,accounts,baseline,comparisons,availableScenarios}
 }

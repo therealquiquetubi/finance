@@ -101,7 +101,7 @@ export async function projectionOptions(database, userId) {
 export async function listProjectionScenarios(database,userId,{includeArchived=false}={}) {
   return (await database.query(`SELECT scenario.*,(SELECT count(*) FROM projection_scenario_adjustments adjustment
     WHERE adjustment.scenario_id=scenario.id) AS adjustment_count FROM projection_scenarios scenario
-    WHERE scenario.user_id=$1 AND ($2::boolean OR scenario.archived_at IS NULL)
+    WHERE scenario.user_id=$1 AND scenario.scope='standalone' AND ($2::boolean OR scenario.archived_at IS NULL)
     ORDER BY scenario.archived_at NULLS FIRST,scenario.is_active DESC,lower(scenario.name)`,[userId,includeArchived])).rows
 }
 

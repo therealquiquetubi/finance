@@ -1,4 +1,4 @@
-# Operations through Phase 6
+# Operations through Phase 8
 
 ## Local development
 
@@ -16,10 +16,13 @@ Requirements: Node.js 24, npm, and either Docker Compose or Podman with podman-c
 Set `APP_TIMEZONE` to the IANA timezone used for financial dates. The application
 stores money as MXN centavos and does not support multi-currency accounts.
 
-Phase 6 does not add a scheduler. Visiting budget, dashboard, scheduled, goal, project, mortgage, and projection pages
+Phase 8 does not add a scheduler. Visiting budget, dashboard, scheduled, goal, project, mortgage, projection, scenario-planning, and import pages
 generates bounded expected occurrences from stored rules; operators do not run a worker.
 Portfolio projections use at most 120 months, three comparison scenarios, and 25,000
 normalized events per request. Mortgage-only payoff projections remain bounded to 600 months.
+Scenario planning uses 250–5,000 seeded runs, up to five selected decisions, and rejects
+evaluations above 600,000 branch-month runs. Draft results are not persisted; locked decisions
+store aggregate bands and their input manifest only.
 
 JavaScript changes restart Node automatically. Nunjucks and CSS changes require
 only a browser refresh. There is no compilation or application image rebuild in
@@ -47,6 +50,13 @@ the normal loop.
   cash-constrained virtual allocations, project-cost classification, mortgage cash-source
   semantics, live portfolio scenarios, generation bounds, ownership, CSRF, accessible
   comparison reports, and confirmation that projections never write financial history.
+- Phase 7 coverage adds seeded triangular sampling, correlated risk factors, chance-outcome
+  totals, guardrail and scorecard arithmetic, immutable decisions and revisions, exclusive
+  activation, actual-range tracking, and confirmation that simulations never write ledger facts.
+- Phase 8 coverage adds bounded CSV parsing, encoding/date/money normalization, deterministic
+  hashes, immutable evidence, cross-user constraints, duplicate detection, atomic row
+  resolution, exact-balance close, multipart CSRF/origin enforcement, and reversal-driven
+  broken reconciliation state.
 
 ## Default Docker deployment
 
@@ -146,6 +156,9 @@ Also verify `mortgages`, mortgage rate/rule versions, statement replacement chai
 transaction link events, scenarios, and scenario components.
 Also verify `projection_profiles`, project-cost projection settings, mortgage projection
 sources, portfolio scenarios, and their typed adjustment records.
+Also verify `statement_import_profiles`, account statement/version chains, import batches and
+rows, row reviews/actions, reconciliation actions, and their ledger transaction links. Raw CSV
+files are intentionally absent from both live storage and backups.
 
 ## Security
 

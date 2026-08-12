@@ -7,6 +7,7 @@ import { presentTransactionRow } from '../transactions/transaction-presenters.js
 import { fundOverview } from '../goals/goals.repository.js'
 import { findAccount, listAccounts } from './accounts.repository.js'
 import { ACCOUNT_TYPES, archiveAccount, createAccount, editAccount } from './accounts.service.js'
+import { accountStatementHistory } from '../imports/imports.repository.js'
 
 const accountTypes = Object.entries(ACCOUNT_TYPES).map(([value, definition]) => [value, definition.label])
 
@@ -57,9 +58,9 @@ export async function accountsRoutes(app) {
   app.get('/accounts/:id', { preHandler: requireAuthentication }, async (request, reply) => {
     const account = await findAccount(app.db, request.auth.user.id, idFrom(request))
     if (!account) throw Object.assign(new Error('Account not found'), { statusCode: 404 })
-    const [history, overview] = await Promise.all([
+    const [history, overview, statements] = await Promise.all([
       listTransactions(app.db, request.auth.user.id, { accountId: account.id, includeAudit: true, pageSize: 20 }),
-      fundOverview(app.db, request.auth.user.id)
+      fundOverview(app.db, request.auth.user.id),accountStatementHistory(app.db,request.auth.user.id,account.id)
     ])
     history.rows = history.rows.map(presentTransactionRow)
     const fundAccount = overview.find((item) => String(item.id) === String(account.id))
@@ -69,7 +70,7 @@ export async function accountsRoutes(app) {
         available: formatMoney(BigInt(fundAccount.balance_minor) - BigInt(fundAccount.allocated_minor), { currency: true }),
         shortfall: BigInt(fundAccount.allocated_minor) > BigInt(fundAccount.balance_minor),
         funds: fundAccount.funds.map((fund) => ({ ...fund, amount: formatMoney(fund.amount_minor, { currency: true }) }))
-      } : null, ...authenticatedViewContext(request) })
+      } : null, statements, ...authenticatedViewContext(request) })
   })
 
   app.get('/accounts/:id/edit', { preHandler: requireAuthentication }, async (request, reply) => {

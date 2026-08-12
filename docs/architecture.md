@@ -1,6 +1,6 @@
 # Architecture decisions
 
-These decisions apply through Phase 6. Changes require an intentional documentation
+These decisions apply through Phase 8. Changes require an intentional documentation
 update and, where relevant, a migration.
 
 ## Runtime and modules
@@ -141,6 +141,39 @@ update and, where relevant, a migration.
   assumptions or add hypothetical events but never edit referenced plans or post money.
 - Support 12-, 36-, 60-, and 120-month portfolio runs, baseline plus three scenarios,
   and at most 25,000 normalized events. Keep the mortgage-only payoff horizon at 600 months.
+
+## Scenario planning
+
+- Keep standalone projection scenarios as deterministic live overlays. A scenario family is
+  a separate decision case whose draft revision composes shared, decision, and chance-outcome
+  layers over the same projection sources.
+- Assign probability only to mutually exclusive chance outcomes, never to controllable choices.
+  Correlate typed triangular inputs through named risk factors and a reproducible stored seed.
+- Evaluate guardrails as pass probabilities and preferences against fixed unacceptable/ideal
+  thresholds. Preserve exact basis-point weights and `BigInt` centavo aggregates.
+- Make locked decision revisions and snapshots immutable. Store aggregate percentile bands and
+  a hashed input manifest, not individual simulation trajectories or cached financial facts.
+- Use one activation record for either a standalone deterministic scenario or a locked decision.
+  Revisions rebase on current facts; locked decisions do not.
+- Run simulations and actual tracking only on request. They never post transactions, allocate
+  funds, change budgets, or require a background service.
+
+## Statement evidence and reconciliation
+
+Statement imports are an evidence subsystem, not another ledger. A streamed multipart
+upload is bounded before normalization; the raw bytes are hashed and discarded. Profiles
+define deterministic CSV-to-row normalization, including the account-class sign conversion.
+Normalized row evidence and resolution actions link to, but never mutate, posted journals.
+
+Statements form a per-account chronological chain. Exact balances are calculated from
+`bigint` row effects at request time. Closed evidence is database-locked, and reversal of a
+linked transaction invalidates the affected closed chain. This deliberately favors visible,
+repairable inconsistency over rewriting an audit history.
+
+Categorization rules are literal, user-authored suggestions. The application has no opaque
+classifier and does not train from decisions. Statement import uses the existing journal
+preparation and posting services so account/category ownership, split totals, balanced
+entries, and transaction immutability retain one implementation.
 
 ## Authentication
 

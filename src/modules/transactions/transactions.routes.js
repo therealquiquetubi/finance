@@ -8,6 +8,7 @@ import { findTransaction, listTransactions } from './transactions.repository.js'
 import { presentTransaction, presentTransactionRow, transactionToFormValues } from './transaction-presenters.js'
 import { correctTransaction, createTransaction, reverseTransaction } from './transactions.service.js'
 import { listProjects, projectPlan, transactionProjectAllocations } from '../projects/projects.repository.js'
+import { transactionImportEvidence } from '../imports/imports.repository.js'
 
 const NEW_KINDS = [['expense', 'Expense'], ['income', 'Income'], ['transfer', 'Transfer']]
 
@@ -133,10 +134,11 @@ export async function transactionsRoutes(app) {
     const transaction = await findTransaction(app.db, request.auth.user.id, idFrom(request))
     if (!transaction) throw Object.assign(new Error('Transaction not found'), { statusCode: 404 })
     const view = presentTransaction(transaction)
-    const projectAllocations = await transactionProjectAllocations(app.db, request.auth.user.id, transaction.id)
+    const [projectAllocations,importEvidence] = await Promise.all([transactionProjectAllocations(app.db, request.auth.user.id, transaction.id),transactionImportEvidence(app.db,request.auth.user.id,transaction.id)])
     return reply.viewAsync('pages/transactions/detail.njk', {
       title: view.description, transaction: view,
       projectAllocations: projectAllocations.map((row) => ({ ...row, amount: formatMoney(row.amount_minor, { currency: true }) })),
+      importEvidence:importEvidence.map(row=>({...row,effect:formatMoney(row.account_effect_minor,{currency:true})})),
       ...authenticatedViewContext(request)
     })
   })

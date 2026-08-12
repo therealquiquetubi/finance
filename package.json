@@ -1,6 +1,6 @@
 {
   "name": "personal-finance-cockpit",
-  "version": "0.7.0",
+  "version": "0.9.0",
   "private": true,
   "description": "Self-hosted personal finance cockpit",
   "type": "module",
@@ -15,16 +15,17 @@
     "db:restore": "bash scripts/restore-database.sh",
     "user:create": "node --env-file-if-exists=.env scripts/create-user.js",
     "user:set-password": "node --env-file-if-exists=.env scripts/set-password.js",
-    "test": "node --test tests/app.test.js tests/config.test.js tests/dates.test.js tests/health.test.js tests/journal.test.js tests/money.test.js tests/password.test.js tests/phase2-domain.test.js tests/phase3-domain.test.js tests/phase4-domain.test.js tests/phase5-domain.test.js tests/phase6-domain.test.js",
-    "test:watch": "node --test --watch tests/app.test.js tests/config.test.js tests/dates.test.js tests/health.test.js tests/journal.test.js tests/money.test.js tests/password.test.js tests/phase2-domain.test.js tests/phase3-domain.test.js tests/phase4-domain.test.js tests/phase5-domain.test.js tests/phase6-domain.test.js",
+    "test": "node --test tests/app.test.js tests/config.test.js tests/dates.test.js tests/health.test.js tests/journal.test.js tests/money.test.js tests/password.test.js tests/phase2-domain.test.js tests/phase3-domain.test.js tests/phase4-domain.test.js tests/phase5-domain.test.js tests/phase6-domain.test.js tests/phase7-domain.test.js tests/phase8-domain.test.js",
+    "test:watch": "node --test --watch tests/app.test.js tests/config.test.js tests/dates.test.js tests/health.test.js tests/journal.test.js tests/money.test.js tests/password.test.js tests/phase2-domain.test.js tests/phase3-domain.test.js tests/phase4-domain.test.js tests/phase5-domain.test.js tests/phase6-domain.test.js tests/phase7-domain.test.js tests/phase8-domain.test.js",
     "test:integration": "node --test --test-concurrency=1 tests/*.integration.test.js",
     "test:all": "npm test && npm run test:integration",
-    "test:coverage": "node --test --experimental-test-coverage tests/app.test.js tests/config.test.js tests/dates.test.js tests/health.test.js tests/journal.test.js tests/money.test.js tests/password.test.js tests/phase2-domain.test.js tests/phase3-domain.test.js tests/phase4-domain.test.js tests/phase5-domain.test.js tests/phase6-domain.test.js"
+    "test:coverage": "node --test --experimental-test-coverage tests/app.test.js tests/config.test.js tests/dates.test.js tests/health.test.js tests/journal.test.js tests/money.test.js tests/password.test.js tests/phase2-domain.test.js tests/phase3-domain.test.js tests/phase4-domain.test.js tests/phase5-domain.test.js tests/phase6-domain.test.js tests/phase7-domain.test.js tests/phase8-domain.test.js"
   },
   "dependencies": {
     "@fastify/cookie": "11.1.2",
     "@fastify/formbody": "8.0.2",
     "@fastify/helmet": "13.1.0",
+    "@fastify/multipart": "10.1.0",
     "@fastify/rate-limit": "11.1.0",
     "@fastify/static": "10.1.2",
     "@fastify/view": "12.0.0",

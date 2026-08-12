@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import cookie from '@fastify/cookie'
 import formbody from '@fastify/formbody'
+import multipart from '@fastify/multipart'
 import helmet from '@fastify/helmet'
 import rateLimit from '@fastify/rate-limit'
 import fastifyStatic from '@fastify/static'
@@ -21,6 +22,9 @@ import { goalsRoutes } from './modules/goals/goals.routes.js'
 import { projectsRoutes } from './modules/projects/projects.routes.js'
 import { mortgagesRoutes } from './modules/mortgages/mortgages.routes.js'
 import { projectionsRoutes } from './modules/projections/projections.routes.js'
+import { scenarioPlanningRoutes } from './modules/scenario-planning/scenario-planning.routes.js'
+import { importsRoutes } from './modules/imports/imports.routes.js'
+import { IMPORT_LIMITS } from './lib/statement-import.js'
 
 const sourceDirectory = path.dirname(fileURLToPath(import.meta.url))
 const htmxDirectory = path.dirname(fileURLToPath(import.meta.resolve('htmx.org')))
@@ -47,6 +51,7 @@ export async function buildApp({ config, pool, logger } = {}) {
     hook: 'onRequest'
   })
   await app.register(formbody)
+  await app.register(multipart, { attachFieldsToBody: 'keyValues', limits: { fileSize: IMPORT_LIMITS.fileSize, files: 1, fields: 12, parts: 13 } })
   await app.register(helmet, {
     hsts: config.auth.cookieSecure,
     contentSecurityPolicy: {
@@ -102,6 +107,8 @@ export async function buildApp({ config, pool, logger } = {}) {
   await app.register(projectsRoutes)
   await app.register(mortgagesRoutes)
   await app.register(projectionsRoutes)
+  await app.register(scenarioPlanningRoutes)
+  await app.register(importsRoutes)
 
   app.get('/', async (request, reply) => {
     const auth = await resolveAuthentication(request, reply)

@@ -18,6 +18,8 @@ import { mortgageLiabilitySummary } from '../mortgages/mortgages.repository.js'
 import { mortgageProjection } from '../mortgages/mortgages.service.js'
 import { listProjectionScenarios } from '../projections/projections.repository.js'
 import { portfolioProjection } from '../projections/projections.service.js'
+import { activeProjectionChoice } from '../scenario-planning/scenario-planning.repository.js'
+import { reconciliationSummary } from '../imports/imports.repository.js'
 
 export async function dashboardRoutes(app) {
   app.get('/dashboard', { preHandler: requireAuthentication }, async (request, reply) => {
@@ -27,13 +29,13 @@ export async function dashboardRoutes(app) {
     const today = todayInTimeZone(app.config.finance.timeZone)
     const projectionPromise=listProjectionScenarios(app.db,userId).then((items)=>portfolioProjection(app.db,{userId,timeZone:app.config.finance.timeZone,horizon:12,
       scenarioIds:items.find((item)=>item.is_active)?.id?[items.find((item)=>item.is_active).id]:[]}))
-    const [summary, accounts, recent, budgetRows, series, goals, projects, mortgageSummary,portfolio] = await Promise.all([
+    const [summary, accounts, recent, budgetRows, series, goals, projects, mortgageSummary,portfolio,activeChoice,reconciliation] = await Promise.all([
       dashboardSummary(app.db, userId, month),
       listAccounts(app.db, userId, { includeArchived: false }),
       listTransactions(app.db, userId, { pageSize: 8 }),
       budgetCategoryReport(app.db, userId, currentMonth),
       listScheduledSeries(app.db, userId), listGoals(app.db, userId), listProjects(app.db, userId),
-      mortgageLiabilitySummary(app.db, userId),projectionPromise
+      mortgageLiabilitySummary(app.db, userId),projectionPromise,activeProjectionChoice(app.db,userId),reconciliationSummary(app.db,userId)
     ])
     const mortgageForecast = mortgageSummary.primary
       ? await mortgageProjection(app.db, { userId, mortgageId: mortgageSummary.primary.id })
@@ -95,7 +97,10 @@ export async function dashboardRoutes(app) {
         return {through:baseline.month,cash:formatMoney(baseline.cashMinor,{currency:true}),freeCash:formatMoney(baseline.freeCashMinor,{currency:true}),
           netWorth:formatMoney(baseline.netWorthMinor,{currency:true}),warning:warning?.code?.replaceAll('_',' ')??null,
           scenario:comparison?{id:comparison.scenario.id,name:comparison.scenario.name,cash:formatMoney(scenarioRow.cashMinor,{currency:true}),
-            netWorth:formatMoney(scenarioRow.netWorthMinor,{currency:true})}:null}})(),
+            netWorth:formatMoney(scenarioRow.netWorthMinor,{currency:true})}:null,
+          decision:activeChoice?.decision_snapshot_id?(()=>{const row=activeChoice.result_summary.rows.at(-1);return {familyId:activeChoice.family_id,name:activeChoice.family_name,
+            branch:activeChoice.branch_name,month:row.month,cashP10:formatMoney(row.cash.p10,{currency:true}),cashP50:formatMoney(row.cash.p50,{currency:true}),cashP90:formatMoney(row.cash.p90,{currency:true})}})():null}})(),
+      reconciliation,
       ...authenticatedViewContext(request)
     })
   })

@@ -5,6 +5,7 @@
   {% if not account.archived_at %}<a class="button-link button-secondary" href="/accounts/{{ account.id }}/edit">Edit</a>{% endif %}
 </section>
 {% if account.archived_at %}<div class="notice">This account is archived. Its complete history remains below.</div>{% endif %}
+{% if account.type == 'checking' or account.type == 'savings' or account.type == 'credit_card' %}<section class="card"><div class="section-heading"><h2>Statement reconciliation</h2><a href="/imports/new">Add statement</a></div>{% if statements.length %}<ul>{% for statement in statements %}<li><a href="/imports/{{ statement.id }}">{{ statement.period_from }} – {{ statement.period_through }}</a> · {{ statement.status }}</li>{% endfor %}</ul>{% else %}<p class="muted">No formal statement periods have been reconciled.</p>{% endif %}</section>{% endif %}
 {% if fundAccount %}<section class="card"><div class="section-heading"><h2>Virtual funds</h2><a href="/funds">Full overview</a></div>
   <div class="summary-grid"><div class="metric"><span>Allocated</span><strong>{{ fundAccount.allocated }}</strong></div><div class="metric"><span>Available</span><strong>{{ fundAccount.available }}</strong></div></div>
   {% if fundAccount.shortfall %}<div class="alert">Fund allocations exceed this account’s current ledger balance. Release, move, or rebalance allocations.</div>{% endif %}
