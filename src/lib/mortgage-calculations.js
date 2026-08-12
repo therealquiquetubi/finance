@@ -61,7 +61,7 @@ export function generateMortgageRuleEvents({ from, through, rules = [], scenario
         if (!active(rule, date)) continue
         const month = date.slice(0, 7); payrollAccrued.set(rule.id, (payrollAccrued.get(rule.id) ?? 0n) + asBigInt(rule.amountMinor))
         if (applicationMonth(rule, month)) { const applicationDate = clampDay(month, rule.applicationDay ?? 'last')
-          if (applicationDate >= date && applicationDate <= through) { events.push({ date: applicationDate, source: 'employee',
+          if (applicationDate >= date && applicationDate <= through) { events.push({ date: applicationDate, source: 'employee', ruleId: rule.id, componentId: rule.componentId,
             amountMinor: payrollAccrued.get(rule.id), applicationOrder: rule.applicationOrder ?? 'fees_interest_principal' }); payrollAccrued.set(rule.id, 0n) } }
       }
     } else if (rule.kind === 'employer' || rule.kind === 'voluntary') {
@@ -70,20 +70,20 @@ export function generateMortgageRuleEvents({ from, through, rules = [], scenario
         let amount = asBigInt(rule.amountMinor)
         if (rule.amountType === 'salary_percent') amount = divideRoundHalfUp(asBigInt(rule.salaryBaseMinor) * asBigInt(rule.shareBasisPoints) *
           BigInt(rule.applicationCadence === 'bimonthly' ? 2 : 1), 10000n)
-        events.push({ date, source: rule.kind, amountMinor: amount,
+        events.push({ date, source: rule.kind, ruleId: rule.id, amountMinor: amount,
           applicationOrder: rule.applicationOrder ?? (rule.kind === 'employer' ? 'principal_only' : 'fees_interest_principal') })
       }
     }
   }
   for (const component of scenarioComponents) {
-    if (component.kind === 'lump_sum' && component.date >= from && component.date <= through) events.push({ date: component.date,
+    if (component.kind === 'lump_sum' && component.date >= from && component.date <= through) events.push({ date: component.date, componentId: component.id,
       source: 'scenario', amountMinor: asBigInt(component.amountMinor), applicationOrder: 'principal_only' })
     if (component.kind === 'monthly_extra') for (let month = (component.startDate ?? from).slice(0, 7); month <= through.slice(0, 7); month = shiftMonth(month, 1)) {
-      const date = clampDay(month, component.day ?? 'last'); if (date >= from && (!component.endDate || date <= component.endDate)) events.push({ date,
+      const date = clampDay(month, component.day ?? 'last'); if (date >= from && (!component.endDate || date <= component.endDate)) events.push({ date, componentId: component.id,
         source: 'scenario', amountMinor: asBigInt(component.amountMinor), applicationOrder: 'principal_only' }) }
     if (component.kind === 'annual_extra') for (let year = Number((component.startDate ?? from).slice(0, 4)); year <= Number(through.slice(0, 4)); year += 1) {
       const month = `${year}-${String(component.month).padStart(2, '0')}`; const date = clampDay(month, component.day ?? 'last')
-      if (date >= from && date <= through && (!component.endDate || date <= component.endDate)) events.push({ date, source: 'scenario',
+      if (date >= from && date <= through && (!component.endDate || date <= component.endDate)) events.push({ date, componentId: component.id, source: 'scenario',
         amountMinor: asBigInt(component.amountMinor), applicationOrder: 'principal_only' }) }
   }
   return events.sort((a, b) => a.date.localeCompare(b.date) || a.source.localeCompare(b.source))

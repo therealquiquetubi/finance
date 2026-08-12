@@ -142,7 +142,7 @@ export function applyOccurrenceFunding(pool, { userId, seriesId, date, input, ti
 
 export async function expectedFunding(database, { userId, seriesList, from, through }) {
   const occurrences = await generateSeriesOccurrences(database, { userId, seriesList, from, through,
-    maxMonths: 120, maxOccurrences: 1000 })
+    maxMonths: 120, maxOccurrences: 25000 })
   const injections = []
   for (const occurrence of occurrences) {
     if (occurrence.version.kind !== 'income' || occurrence.state !== 'unresolved') continue

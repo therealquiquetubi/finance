@@ -166,9 +166,9 @@ export async function mortgageProjection(database,{userId,mortgageId,scenarioId=
     applicationCadence:row.application_cadence,applicationAnchorMonth:databaseDate(row.application_anchor_month).slice(0,7),applicationDay:row.application_day||'last',
     applicationOrder:row.application_order}})
   const scenario=scenarioId===null?null:scenarioId?scenarios.find((item)=>String(item.id)===String(scenarioId)):scenarios.find((item)=>item.is_active)
-  const scenarioComponents=(scenario?.components??[]).filter((item)=>item.kind!=='payroll_increase').map((item)=>({kind:item.kind,date:item.event_date&&databaseDate(item.event_date),
+  const scenarioComponents=(scenario?.components??[]).filter((item)=>item.kind!=='payroll_increase').map((item)=>({id:item.id,kind:item.kind,date:item.event_date&&databaseDate(item.event_date),
     startDate:item.start_date&&databaseDate(item.start_date),endDate:item.end_date&&databaseDate(item.end_date),day:item.day_of_month||'last',month:item.month_of_year,amountMinor:item.amount_minor}))
-  for(const component of scenario?.components?.filter((item)=>item.kind==='payroll_increase')??[]){const employee=rules.find((rule)=>rule.kind==='employee');if(employee)rules.push({...employee,id:`scenario-${component.id}`,effectiveFrom:databaseDate(component.start_date),endDate:component.end_date?databaseDate(component.end_date):null,amountMinor:component.amount_minor})}
+  for(const component of scenario?.components?.filter((item)=>item.kind==='payroll_increase')??[]){const employee=rules.find((rule)=>rule.kind==='employee');if(employee)rules.push({...employee,id:`scenario-${component.id}`,componentId:component.id,effectiveFrom:databaseDate(component.start_date),endDate:component.end_date?databaseDate(component.end_date):null,amountMinor:component.amount_minor})}
   const projectionRules=scenario?.disable_baseline_voluntary?rules.filter((rule)=>rule.kind!=='voluntary'):rules
   const through=monthBounds(shiftMonth(asOf.slice(0,7),599)).through
   const events=generateMortgageRuleEvents({from:asOf,through,rules:projectionRules.filter((rule)=>rule.kind!=='fee'),scenarioComponents})

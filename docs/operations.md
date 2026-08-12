@@ -1,4 +1,4 @@
-# Operations through Phase 5
+# Operations through Phase 6
 
 ## Local development
 
@@ -16,9 +16,10 @@ Requirements: Node.js 24, npm, and either Docker Compose or Podman with podman-c
 Set `APP_TIMEZONE` to the IANA timezone used for financial dates. The application
 stores money as MXN centavos and does not support multi-currency accounts.
 
-Phase 5 does not add a scheduler. Visiting budget, dashboard, scheduled, goal, project, and mortgage pages
+Phase 6 does not add a scheduler. Visiting budget, dashboard, scheduled, goal, project, mortgage, and projection pages
 generates bounded expected occurrences from stored rules; operators do not run a worker.
-Goal projections use at most 120 months and 1,000 earmarked occurrences per request.
+Portfolio projections use at most 120 months, three comparison scenarios, and 25,000
+normalized events per request. Mortgage-only payoff projections remain bounded to 600 months.
 
 JavaScript changes restart Node automatically. Nunjucks and CSS changes require
 only a browser refresh. There is no compilation or application image rebuild in
@@ -42,6 +43,10 @@ the normal loop.
   equations and corrections, payroll-aware payoff calculations, transaction-link
   reconciliation, saved scenarios, dashboard liabilities, ownership, CSRF, and
   authenticated mortgage reports.
+- Phase 6 coverage adds exact budget carry/growth, committed/planned separation,
+  cash-constrained virtual allocations, project-cost classification, mortgage cash-source
+  semantics, live portfolio scenarios, generation bounds, ownership, CSRF, accessible
+  comparison reports, and confirmation that projections never write financial history.
 
 ## Default Docker deployment
 
@@ -132,13 +137,15 @@ container outside Compose, set `POSTGRES_CONTAINER` and optionally
 At least one restore drill must succeed before using the application as the sole
 financial record. Record the last drill date in the NAS operating notes.
 
-After a Phase 5 restore, also verify `funds`, `financial_goals`, allocation events and
+After a Phase 6 restore, also verify `funds`, `financial_goals`, allocation events and
 entries, scheduled funding versions and occurrence overrides, and source transaction
 links alongside the Phase 2 tables. Also verify `projects`, project phases/tasks/cost
 items, project status history, scheduled and actual project allocation events, and project
 fund draws with their ledger and fund-event links.
 Also verify `mortgages`, mortgage rate/rule versions, statement replacement chains,
 transaction link events, scenarios, and scenario components.
+Also verify `projection_profiles`, project-cost projection settings, mortgage projection
+sources, portfolio scenarios, and their typed adjustment records.
 
 ## Security
 

@@ -203,6 +203,13 @@ th { color: #61706b; font-size: .78rem; letter-spacing: .04em; text-transform: u
 .mortgage-chart { padding: 1rem; overflow-x: auto; }
 .mortgage-chart-line { min-width: 34rem; height: 10rem; display: flex; gap: .25rem; align-items: end; border-bottom: 1px solid #aebdb7; }
 .mortgage-chart-line span { flex: 1; min-width: .35rem; height: max(2px,var(--balance)); background: #246c57; border-radius: .25rem .25rem 0 0; }
+.projection-controls { display: grid; grid-template-columns: minmax(10rem,.45fr) minmax(16rem,2fr) auto; gap: 1rem; align-items: end; margin: 2rem 0; }
+.projection-controls fieldset { border: 0; padding: 0; margin: 0; }
+.projection-controls legend { margin-bottom: .45rem; color: #35443f; font-size: .9rem; font-weight: 650; }
+.scenario-checks { display: flex; flex-wrap: wrap; gap: .8rem; }
+.projection-chart { min-height: 13rem; display: flex; align-items: end; gap: .35rem; overflow-x: auto; }
+.projection-chart a { min-width: 2rem; flex: 1; min-height: 11rem; display: grid; grid-template-rows: 1fr auto; align-items: end; gap: .5rem; color: #5f6d68; font-size: .65rem; text-align: center; text-decoration: none; }
+.projection-chart a span { display: block; width: 100%; height: max(2px,var(--projection-bar)); border-radius: .25rem .25rem 0 0; background: #246c57; }
 
 @media (max-width: 800px) {
   .site-header { flex-wrap: wrap; }
@@ -211,6 +218,7 @@ th { color: #61706b; font-size: .78rem; letter-spacing: .04em; text-transform: u
   .summary-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .dashboard-grid { grid-template-columns: 1fr; }
   .filters { grid-template-columns: 1fr 1fr; }
+  .projection-controls { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 520px) {

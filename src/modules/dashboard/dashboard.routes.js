@@ -16,6 +16,8 @@ import { taskProgress } from '../../lib/project-calculations.js'
 import { listProjects } from '../projects/projects.repository.js'
 import { mortgageLiabilitySummary } from '../mortgages/mortgages.repository.js'
 import { mortgageProjection } from '../mortgages/mortgages.service.js'
+import { listProjectionScenarios } from '../projections/projections.repository.js'
+import { portfolioProjection } from '../projections/projections.service.js'
 
 export async function dashboardRoutes(app) {
   app.get('/dashboard', { preHandler: requireAuthentication }, async (request, reply) => {
@@ -23,13 +25,15 @@ export async function dashboardRoutes(app) {
     const month = currentMonthBounds(app.config.finance.timeZone)
     const currentMonth = monthForTimeZone(app.config.finance.timeZone)
     const today = todayInTimeZone(app.config.finance.timeZone)
-    const [summary, accounts, recent, budgetRows, series, goals, projects, mortgageSummary] = await Promise.all([
+    const projectionPromise=listProjectionScenarios(app.db,userId).then((items)=>portfolioProjection(app.db,{userId,timeZone:app.config.finance.timeZone,horizon:12,
+      scenarioIds:items.find((item)=>item.is_active)?.id?[items.find((item)=>item.is_active).id]:[]}))
+    const [summary, accounts, recent, budgetRows, series, goals, projects, mortgageSummary,portfolio] = await Promise.all([
       dashboardSummary(app.db, userId, month),
       listAccounts(app.db, userId, { includeArchived: false }),
       listTransactions(app.db, userId, { pageSize: 8 }),
       budgetCategoryReport(app.db, userId, currentMonth),
       listScheduledSeries(app.db, userId), listGoals(app.db, userId), listProjects(app.db, userId),
-      mortgageLiabilitySummary(app.db, userId)
+      mortgageLiabilitySummary(app.db, userId),projectionPromise
     ])
     const mortgageForecast = mortgageSummary.primary
       ? await mortgageProjection(app.db, { userId, mortgageId: mortgageSummary.primary.id })
@@ -86,6 +90,12 @@ export async function dashboardRoutes(app) {
           progress: progress.basisPoints === null ? 'N/A' : `${(Number(progress.basisPoints) / 100).toFixed(1)}%`,
           visualPercent: progress.visualPercent, fundingAttention: current > fund }
       }),
+      projection: (()=>{const baseline=portfolio.baseline.planned.rows.at(-1),comparison=portfolio.comparisons[0],scenarioRow=comparison?.result.planned.rows.at(-1)
+        const warning=[...portfolio.baseline.warnings,...portfolio.baseline.planned.warnings][0]
+        return {through:baseline.month,cash:formatMoney(baseline.cashMinor,{currency:true}),freeCash:formatMoney(baseline.freeCashMinor,{currency:true}),
+          netWorth:formatMoney(baseline.netWorthMinor,{currency:true}),warning:warning?.code?.replaceAll('_',' ')??null,
+          scenario:comparison?{id:comparison.scenario.id,name:comparison.scenario.name,cash:formatMoney(scenarioRow.cashMinor,{currency:true}),
+            netWorth:formatMoney(scenarioRow.netWorthMinor,{currency:true})}:null}})(),
       ...authenticatedViewContext(request)
     })
   })

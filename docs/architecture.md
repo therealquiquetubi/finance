@@ -1,6 +1,6 @@
 # Architecture decisions
 
-These decisions apply through Phase 5. Changes require an intentional documentation
+These decisions apply through Phase 6. Changes require an intentional documentation
 update and, where relevant, a migration.
 
 ## Runtime and modules
@@ -120,6 +120,27 @@ update and, where relevant, a migration.
 - Calculate payoff forecasts on request for at most 600 months. Saved scenarios affect
   projections only. Keep all money as `BigInt` centavos and render accessible CSS graphs
   with exact tables.
+
+## Portfolio projections
+
+- Calculate portfolio projections on request from current effective ledger balances,
+  unresolved scheduled occurrences, budget plans, virtual funds, project costs, and
+  reconciled mortgage state. Projection results are never stored as financial facts.
+- Keep a committed trajectory distinct from the complete planned trajectory. Prevent
+  duplicate budget activity by subtracting actual and categorized scheduled amounts
+  before generating a monthly residual.
+- Carry the latest explicit budget into otherwise empty future months for projection
+  only. Apply configured income and expense growth once each January using exact
+  centavo and basis-point arithmetic.
+- Require project costs to be classified as budget-covered, separate, or excluded.
+  Omit and flag unclassified or undated costs instead of guessing.
+- Give mortgage rules explicit projection cash-source mappings. Payroll-withheld and
+  employer-funded payments change debt without reducing tracked cash; linked scheduled
+  payments reuse their existing account effect.
+- Treat saved portfolio scenarios as live overlays over current facts. They may change
+  assumptions or add hypothetical events but never edit referenced plans or post money.
+- Support 12-, 36-, 60-, and 120-month portfolio runs, baseline plus three scenarios,
+  and at most 25,000 normalized events. Keep the mortgage-only payoff horizon at 600 months.
 
 ## Authentication
 
